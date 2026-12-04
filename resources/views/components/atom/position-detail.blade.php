@@ -46,6 +46,11 @@
             }
         },
 
+        handleDeletePosition(id){
+            console.log(id)
+            {{--let response = api.delete("{{route()}}")--}}
+        },
+
         bindEvents(){
             const self = this;
 
@@ -53,6 +58,11 @@
                 self.details = details
                 self.candidateList = candidateList
                 self.render()
+            })
+
+            $(document).on("click", "#btnDeleteShortlist", function (){
+                let id = $(this).data('id')
+                self.handleDeletePosition(id)
             })
         }
     }

@@ -107,8 +107,6 @@
 
         init(data){
             this.myData = data
-            console.warn(data);
-
             this.bindEvents()
         },
 

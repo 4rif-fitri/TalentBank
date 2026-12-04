@@ -1,5 +1,5 @@
-const apiClient = {
-    // Fungsi utama yang menguruskan semua jenis request
+export const api = {
+
     request: function (url, method = 'GET', data = null, customOptions = {}) {
         let ajaxOptions = {
             url: url,
@@ -10,7 +10,6 @@ const apiClient = {
             dataType: 'json'
         };
 
-        // Konfigurasi khas jika data yang dihantar adalah FormData (untuk upload file/gambar)
         if (data instanceof FormData) {
             ajaxOptions.data = data;
             ajaxOptions.processData = false;
@@ -19,22 +18,20 @@ const apiClient = {
             ajaxOptions.data = data;
         }
 
-        // Gabungkan tetapan default dengan sebarang tetapan tambahan (jika ada)
         $.extend(ajaxOptions, customOptions);
 
-        // Pulangkan Promise supaya kita boleh guna .then() atau async/await
         return $.ajax(ajaxOptions);
     },
 
-    // Shortcut (Fungsi Pantas)
-    get: function (url) {
-        return this.request(url, 'GET');
+    get: function (url, data = null) {
+        return this.request(url, 'GET', data);
     },
+
     post: function (url, data) {
         return this.request(url, 'POST', data);
     },
+
     put: function (url, data) {
-        // Jika pakai FormData untuk PUT di Laravel, Laravel perlukan _method="PUT" dihantar melalui POST
         if (data instanceof FormData && !data.has('_method')) {
             data.append('_method', 'PUT');
             return this.request(url, 'POST', data);
@@ -44,5 +41,5 @@ const apiClient = {
     delete: function (url) {
         return this.request(url, 'DELETE');
     }
+
 };
-window.apiClient = apiClient;

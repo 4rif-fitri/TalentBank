@@ -33,6 +33,10 @@ import * as renderPages from "../js/features/resume/engine/renderer.js";
 import * as modern from "../js/features/resume/templates/modern.js";
 import * as professional from "../js/features/resume/templates/professional.js";
 
+import {api} from "./api.js"
+
+window.api = api
+
 window.xApiProfile = xApiProfile
 window.xApiInvite = xApiInvite
 window.xApiInterview = xApiInterview

@@ -31,14 +31,13 @@
 
 @section('script')
 <script type="module">
-
+    console.log(api)
     let myData, positionId, curruntPosition, candidateList, curruntCandidate, listInvite, currentUserId
 
     async function getShortlistedPositionIds(profileId, orgId) {
         try {
-            let response = await xApiPosition.getShortlistedPositionIds("{{ route('shortlists.getShortlistedPositionIds',['profileId' => '__profileId__','orgId' => '__orgId__' ]) }}")
+            let response = await api.get("{{ route('shortlists.getShortlistedPositionIds',['profileId' => '__profileId__','orgId' => '__orgId__' ]) }}")
             if(!response) return
-
 
         } catch (error) {
             console.error(error);
@@ -50,9 +49,8 @@
     $(document).ready(async function(){
         try {
 
-            let profile = await xApiProfile.getProfileDataByProfileId(
-                "{{ route('profile.getProfileDataByProfileId', ['id' => '__ID__']) }}",
-                "{{ session('user_profile_id') }}"
+            let profile = await api.get(
+                "{{ route('profile.getProfileDataByProfileId', ['id' => session('user_profile_id')]) }}"
             );
 
             let organizations = profile.data.organization_users;
@@ -85,7 +83,7 @@
             shortlistModal.init(myData)
 
         } catch (error) {
-            console.error("Ralat semasa loadData:", error);
+            console.error(error.responseText);
         }
     })
 

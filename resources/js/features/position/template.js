@@ -146,15 +146,9 @@ export let student = {
                             </li>
 
                             <li>
-                                <button
-                                    type="button"
-                                    data-id="${data.id}"
-                                    id="btnDeleteShortlist"
-                                    class="dropdown-item text-danger">
-
+                                <button type="button" data-id="${data.id}" id="btnDeleteShortlist" class="dropdown-item text-danger">
                                     <i class="fa-regular fa-trash-can me-2"></i>
                                     Delete
-
                                 </button>
                             </li>
 

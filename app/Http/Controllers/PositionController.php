@@ -19,7 +19,7 @@ class PositionController extends Controller
 
     /**
      * Handles request to get all positions available
-     * 
+     *
      * @return JsonResponse
      */
     public function getAllPositions(): JsonResponse
@@ -30,7 +30,7 @@ class PositionController extends Controller
 
     /**
      * Handles request to get positions by organization ID
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */
@@ -42,7 +42,7 @@ class PositionController extends Controller
 
     /**
      * Handles request to get position by ID
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */
@@ -55,7 +55,7 @@ class PositionController extends Controller
 
     /**
      * Handles request to create a new position
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -79,7 +79,7 @@ class PositionController extends Controller
 
     /**
      * Handles request to update position info
-     * 
+     *
      * @param Request $request
      * @param int $id
      * @return JsonResponse
@@ -99,5 +99,11 @@ class PositionController extends Controller
         $position = $this->positionService->updatePosition($validated, $id, $userProfileId);
 
         return ApiResponse::success('Position updated successfully.', $position)->toJsonResponse();
+    }
+
+    public function delete(int $id): JsonResponse
+    {
+
+        return ApiResponse::success("Position deleted successfully.", null)->toJsonResponse();
     }
 }

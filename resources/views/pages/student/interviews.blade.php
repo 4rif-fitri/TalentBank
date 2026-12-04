@@ -1,11 +1,12 @@
 @extends('layouts.internship-layouts')
 @php
 $list = [
-['status' => 'Scheduled', 'class' => 'active'],
-['status' => 'Completed', 'class' => ''],
-['status' => 'Cancelled', 'class' => ''],
+    ['status' => 'Scheduled', 'class' => 'active'],
+    ['status' => 'Completed', 'class' => ''],
+    ['status' => 'Cancelled', 'class' => ''],
 ];
 @endphp
+
 @section('content')
 <link rel="stylesheet" href="{{ URL::asset('assets/internship-assets/style/student.css') }}">
 
@@ -74,7 +75,7 @@ $list = [
         $(this).find("button").removeClass("text-body").addClass("active text-primary");
         let status = $(this).data("status")
 
-        if(status == currentStatus) return
+        if(status === currentStatus) return
         currentStatus = status
 
         getInterviewsByStatusAndIntervieweeId(status)
