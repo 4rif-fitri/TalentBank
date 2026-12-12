@@ -60,6 +60,24 @@ Route::middleware('auth')->post('/logout', [LoginController::class, 'logout'])->
 | application. These routes are loaded by the RouteServiceProvider.
 |
 */
+
+Route::middleware('auth')->get('/auth/me', function (Request $request) {
+
+    return \App\Helpers\ApiResponse::success("Success",[
+        'status' => 200,
+        'message' => 'Success',
+        'user_profile_id' => session('user_profile_id'),
+        'roles' => session('roles', []),
+    ])->toJsonResponse();
+
+})->name('auth.me');
+
+Route::view('/student/{any?}', 'App.studentApp')->where('any', '.*');
+
+Route::get('/recruiterApp', function (){
+    return view("App.recruiterApp");
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/', [internshipController::class, "index"])->name('home');
 
