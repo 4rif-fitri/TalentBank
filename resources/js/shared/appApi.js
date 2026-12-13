@@ -27,7 +27,7 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-    (response) => response.data.data,
+    (response) => response.data,
     (error) => Promise.reject(error)
 );
 

@@ -1,48 +1,30 @@
-import { useEffect, useState } from "react";
 import { Routes, Route } from "react-router-dom";
-import api from "../../shared/appApi.js";
+import StudentLayout from "./layouts/mainLayout.jsx";
 
-function Dashboard() {
-    const [auth, setAuth] = useState(null);
-    const [loading, setLoading] = useState(true);
+import { StudentProvider } from "./context/StudentContext.jsx";
 
-    useEffect(() => {
-        const fetchAuth = async () => {
-            try {
-                const response = await api.get("/auth/me");
-                console.log(response)
-                setAuth(response);
-
-            } catch (error) {
-                console.error("Authentication error:", error);
-                setAuth(null);
-
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchAuth();
-    }, []);
-
-    if (loading) return <p>Loading...</p>;
-
-    if (!auth) return <p>Please login first.</p>;
-
-    return (
-        <div className="p-5">
-            <h1 className="text-2xl font-bold">
-                Student Dashboard
-            </h1>
-            <p>{auth.message}</p>
-        </div>
-    );
-}
+import Invitations from "@/pages/student/pages/Invitations.jsx";
+import Dashboard from "@/pages/student/pages/Dashboard.jsx";
+import Interviews from "@/pages/student/pages/Interviews.jsx";
+import JobOffers from "@/pages/student/pages/JobOffers.jsx";
+import Profile from "@/pages/student/pages/Profile.jsx";
+import Resume from "@/pages/student/pages/Resume.jsx";
+import Settings from "@/pages/student/pages/Settings.jsx";
 
 export default function Main() {
     return (
-        <Routes>
-            <Route path="/" element={<Dashboard />} />
-        </Routes>
+        <StudentProvider>
+            <Routes>
+                <Route element={<StudentLayout />}>
+                    <Route index element={<Dashboard />} />
+                    <Route path="resume" element={<Resume />} />
+                    <Route path="invitations" element={<Invitations />} />
+                    <Route path="interviews" element={<Interviews />} />
+                    <Route path="jobOffers" element={<JobOffers />} />
+                    <Route path="profile" element={<Profile />} />
+                    <Route path="settings" element={<Settings />} />
+                </Route>
+            </Routes>
+        </StudentProvider>
     );
 }

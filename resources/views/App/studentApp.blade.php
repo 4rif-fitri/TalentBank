@@ -6,6 +6,12 @@
     <html lang="en" data-theme="light">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    <script>
+        window.appConfig = {
+            id: @json(session('user_profile_id'))
+        };
+    </script>
+
     @viteReactRefresh
     @vite([
         'resources/css/student.css',
@@ -13,8 +19,6 @@
     ])
 </head>
 <body>
-
-<div id="student-root"></div>
-
+    <div id="student-root"></div>
 </body>
 </html>
