@@ -338,7 +338,6 @@ const JobOffers = () => {
                 </section>
             </section>
 
-            {/* EDIT ORDER MODAL */}
             {isModalOpen && editingOrder && (
                 <div
                     className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4"
