@@ -7,11 +7,11 @@ import Header from "@/components/molecules/Header/index.jsx";
 
 const menuItems = [
     { name: "Dashboard", path: "/" },
+    { name: "My Profile", path: "/profile" },
     { name: "Resume", path: "/resume" },
     { name: "Invitations", path: "/invitations" },
     { name: "Interviews", path: "/interviews" },
     { name: "Job Offers", path: "/jobOffers" },
-    { name: "My Profile", path: "/profile" },
 ];
 export default function StudentLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);

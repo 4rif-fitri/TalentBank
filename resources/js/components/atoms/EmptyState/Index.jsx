@@ -32,4 +32,28 @@ export const ProfileNotFound = () => {
     );
 }
 
+export const Loading = ({message}) => {
+    return (
+        <div className="p-6 border border-black bg-white">
+            {message}
+        </div>
+    );
+};
+
+export const FailedLoad = ({message}) =>{
+    return (
+        <div className="p-6 border border-black bg-white text-red-500">
+            {message}
+        </div>
+    );
+}
+
+export const NotFound = ({message}) => {
+    return (
+        <div className="p-6 border border-black bg-white">
+            {message}
+        </div>
+    );
+}
+
 export default EmptyState

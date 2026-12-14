@@ -1,6 +1,6 @@
 const StatCard = ({title, value, description}) => {
     return (
-        <div className="border border-black bg-white p-5 brutal-shadow">
+        <div className="border border-black bg-white p-5">
             <p className="text-sm text-gray-500">
                 {title}
             </p>
