@@ -129,26 +129,6 @@ const Interviews = () => {
         return true;
     });
 
-    // Select all
-    const handleSelectAll = (checked) => {
-        setSelectedRows(
-            checked ? filteredOrders.map((item) => item.id) : []
-        );
-    };
-
-    // Select individual row
-    const handleSelectRow = (id) => {
-        setSelectedRows((previous) =>
-            previous.includes(id)
-                ? previous.filter((item) => item !== id)
-                : [...previous, id]
-        );
-    };
-
-    const isAllSelected =
-        filteredOrders.length > 0 &&
-        filteredOrders.every((item) => selectedRows.includes(item.id));
-
     // Status badge
     const getStatusClass = (status) => {
         const styles = {
@@ -253,17 +233,6 @@ const Interviews = () => {
 
                             <thead>
                             <tr className="border-b border-black text-left text-gray-500 uppercase text-xs">
-                                <th className="py-4 px-2 w-12">
-                                    <input
-                                        type="checkbox"
-                                        checked={isAllSelected}
-                                        onChange={(e) =>
-                                            handleSelectAll(e.target.checked)
-                                        }
-                                        className="w-4 h-4 accent-black cursor-pointer"
-                                    />
-                                </th>
-
                                 <th className="py-4 px-3">Order</th>
                                 <th className="py-4 px-3">Customer</th>
                                 <th className="py-4 px-3">Date</th>
@@ -280,16 +249,6 @@ const Interviews = () => {
                                     key={item.id}
                                     className="border-b border-black last:border-b-0 hover:bg-gray-50"
                                 >
-                                    <td className="py-3 px-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedRows.includes(item.id)}
-                                            onChange={() =>
-                                                handleSelectRow(item.id)
-                                            }
-                                            className="w-4 h-4 accent-black cursor-pointer"
-                                        />
-                                    </td>
 
                                     <td className="py-3 px-3">
                                             <span className="font-bold text-xs">
