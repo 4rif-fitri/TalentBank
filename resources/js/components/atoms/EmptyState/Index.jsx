@@ -8,4 +8,28 @@ const EmptyState = ({message}) => {
     );
 }
 
+export const LoadingProfile = () => {
+    return (
+        <div className="p-6 border border-black bg-white">
+            Loading profile...
+        </div>
+    );
+};
+
+export const FailedLoadProfile = () =>{
+    return (
+        <div className="p-6 border border-black bg-white text-red-500">
+            Failed to load profile.
+        </div>
+    );
+}
+
+export const ProfileNotFound = () => {
+    return (
+        <div className="p-6 border border-black bg-white">
+            Profile not found.
+        </div>
+    );
+}
+
 export default EmptyState

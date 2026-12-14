@@ -4,6 +4,7 @@ import ResumeTab from "@/components/Tabs/Resume/Index.jsx";
 import ExperienceTab from "@/components/Tabs/Experience/Index.jsx";
 import SkillsTab from "@/components/Tabs/SkillsTab/Index.jsx";
 import MainTab from "@/components/Tabs/MainProfile/Index.jsx";
+import ResultTab from "@/components/Tabs/Result/Index.jsx";
 
 const ProfileTabs = ({tabs ,activeTab ,setActiveTab, profile }) => {
     return (
@@ -51,6 +52,10 @@ const ProfileTabs = ({tabs ,activeTab ,setActiveTab, profile }) => {
 
                 {activeTab === "education" && (
                     <EducationTab profile={profile} />
+                )}
+
+                {activeTab === "result" && (
+                    <ResultTab profile={profile} />
                 )}
 
                 {activeTab === "experience" && (

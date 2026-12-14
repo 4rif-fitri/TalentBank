@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStudent } from "@/pages/student/context/StudentContext.jsx";
 import ProfileTabs from "@/components/Tabs/ProfileTabs/Index.jsx";
+import {ProfileNotFound, FailedLoadProfile, LoadingProfile} from "@/components/atoms/EmptyState/Index.jsx";
 
 export default function Profile() {
     const { profile, loading, error } = useStudent();
@@ -13,33 +14,22 @@ export default function Profile() {
         { id: "main", label: "Main" },
         { id: "resume", label: "Resume" },
         { id: "education", label: "Education" },
-        { id: "experience", label: "Experience" },
-        { id: "skills", label: "Skills" },
-        { id: "certifications", label: "Certifications" },
+        { id: "result", label: "Result" },
+        // { id: "experience", label: "Experience" },
+        // { id: "skills", label: "Skills" },
+        // { id: "certifications", label: "Certifications" },
     ];
 
     if (loading) {
-        return (
-            <div className="p-6 border border-black bg-white">
-                Loading profile...
-            </div>
-        );
+        return <LoadingProfile />;
     }
 
     if (error) {
-        return (
-            <div className="p-6 border border-black bg-white text-red-500">
-                Failed to load profile.
-            </div>
-        );
+        return <FailedLoadProfile />;
     }
 
     if (!profile) {
-        return (
-            <div className="p-6 border border-black bg-white">
-                Profile not found.
-            </div>
-        );
+        return <ProfileNotFound />;
     }
 
     return (
