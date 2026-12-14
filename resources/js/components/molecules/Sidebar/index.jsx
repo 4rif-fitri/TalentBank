@@ -4,7 +4,7 @@ import { NavLink } from "react-router-dom";
 export default function Sidebar({ sidebarOpen, closeSidebar, menuItems }) {
     return (
         <aside
-            className={`sidebar brutal-border bg-[#f3f2f7] flex flex-col shrink-0
+            className={`border bg-[#f3f2f7] flex flex-col shrink-0
                 fixed inset-y-0 left-0 z-[60] w-[270px]
                 transition-transform duration-300
                 ${sidebarOpen ? "sidebar-open" : ""}
