@@ -42,8 +42,6 @@ export default function Profile() {
         );
     }
 
-    const fullName = profile.name;
-
     return (
         <div className="space-y-6">
             <section className="border border-black bg-white brutal-shadow">
@@ -53,27 +51,27 @@ export default function Profile() {
                 <div className="p-5 flex flex-col md:flex-row md:items-end gap-4">
 
                     {/* PROFILE IMAGE */}
-                    <div className="w-20 h-20 md:w-24 md:h-24 shrink-0 border border-black bg-[#f3f2f7] flex items-center justify-center text-3xl font-black -mt-12 relative overflow-hidden">
+                    <div className="w-30 h-30 md:w-24 md:h-24 shrink-0 border border-black bg-[#f3f2f7] flex items-center justify-center text-3xl font-black -mt-12 relative overflow-hidden">
 
                         {profile.profile_image ? (
                             <img
                                 src={profile.profile_image}
-                                alt={fullName}
+                                alt={profile.name}
                                 className="w-full h-full object-cover"
                             />
                         ) : (
-                            fullName.charAt(0).toUpperCase()
+                            profile.name.charAt(0).toUpperCase()
                         )}
 
                     </div>
 
                     <div className="flex-1 min-w-0">
                         <h2 className="text-xl font-black">
-                            {fullName}
+                            {profile.name}
                         </h2>
 
                         <p className="text-sm text-gray-500 mt-1">
-                            UTEM - DCS
+                            {profile.active_programmes[0].programme_name} - {profile.active_programmes[0].organization.company_name}
                         </p>
                     </div>
 
@@ -83,14 +81,14 @@ export default function Profile() {
                             onClick={() => navigate("/profile/edit")}
                             className="brutal-button px-4 py-2 text-sm font-bold"
                         >
-                            Edit Profile
+                            Edit Profile Image
                         </button>
 
                         <button type="button"
                             onClick={() => setActiveTab("resume")}
                             className="brutal-button px-4 py-2 text-sm font-bold bg-[#c5f36a]"
                         >
-                            View Resume
+                            Edit Banner
                         </button>
 
                     </div>

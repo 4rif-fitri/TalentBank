@@ -1,11 +1,9 @@
 import Info from "@/components/atoms/Info/Index.jsx";
 import StatCard from "@/components/atoms/StatCard/Index.jsx";
+import { formatDate } from "@/components/utils/DateFormat.js";
 
-const MainTab = ({
-    profile, fullName, email,
-    studentId, phone, course,
-    university, bio
-}) => {
+const MainTab = ({ profile }) => {
+
     return (
         <div className="space-y-6">
 
@@ -17,106 +15,118 @@ const MainTab = ({
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-                {/* ABOUT */}
-                <div className="border border-black p-5">
-                    <h4 className="font-black text-lg mb-4">
-                        About
-                    </h4>
+                <div className="lg:col-span-2 border border-black p-5">
 
-                    <p className="text-sm text-gray-600 leading-6 mb-6">
-                        {bio}
-                    </p>
+                    <div className="flex justify-between items-center">
+                        <h4 className="font-black text-lg mb-4">
+                            Details
+                        </h4>
+
+                        <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
+                            Edit
+                        </button>
+                    </div>
 
                     <div className="space-y-4 text-sm">
+                        <Info label={"Name"} value={profile.name} />
 
-                        <Info label="Email" value={email} />
+                        <Info label={"Location"} value={profile.location} />
 
-                        <Info label="Phone" value={phone} />
+                        <Info label={"Headline"} value={profile.headline} />
 
-                        <Info label="Student ID" value={studentId} />
+                        <Info label={"About"} value={profile.about} />
+
+                        <Info label={"Email"} value={profile.email} />
+
+                        <Info label={"Phone No"} value={profile.phone_no} />
 
                     </div>
                 </div>
 
-                {/* ACADEMIC INFORMATION */}
-                <div className="lg:col-span-2 border border-black p-5">
+                <div className="lg:col-span-1 border border-black p-5">
 
-                    <div className="flex justify-between items-center mb-5">
-                        <h4 className="font-black text-lg">
-                            Academic Information
-                        </h4>
+                    <div>
+                        <div className="flex justify-between items-center mb-5">
+                            <h4 className="font-black text-lg">
+                                Social Media
+                            </h4>
 
-                        <span className="text-[10px] font-bold tracking-widest text-gray-500">
-                            STUDENT DETAILS
-                        </span>
+                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
+                                Edit
+                            </button>
+                        </div>
+
+                        <div className="gap-6">
+
+                            <Info
+                                label="Full Name"
+                                value={profile.email}
+                            />
+
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                        <div className="flex justify-between items-center my-5">
+                            <h4 className="font-black text-lg">
+                                Languages
+                            </h4>
+                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
+                                Edit
+                            </button>
+                        </div>
 
-                        <Info
-                            label="Full Name"
-                            value={fullName}
-                        />
+                        <div className="gap-6">
 
-                        <Info
-                            label="Student ID"
-                            value={studentId}
-                        />
+                            <Info
+                                label="Full Name"
+                                value={profile.email}
+                            />
 
-                        <Info
-                            label="Course / Programme"
-                            value={course}
-                        />
-
-                        <Info
-                            label="University"
-                            value={university}
-                        />
-
-                        <Info
-                            label="Email Address"
-                            value={email}
-                        />
-
-                        <Info
-                            label="Phone Number"
-                            value={phone}
-                        />
-
-                        <Info
-                            label="Gender"
-                            value={profile.gender}
-                        />
-
-                        <Info
-                            label="Account Status"
-                            value={profile.status ?? "Active"}
-                        />
-
+                        </div>
                     </div>
+
+                    <div>
+                        <div className="flex justify-between items-center my-5">
+
+                            <h4 className="font-black text-lg">
+                                Skills
+                            </h4>
+
+                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
+                                Edit
+                            </button>
+                        </div>
+
+                        <div className="gap-6">
+
+                            <Info label="Full Name" value={profile.email} />
+
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
 
-            {/* PROFILE SUMMARY */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
 
                 <StatCard
-                    title="Profile Status"
-                    value={profile.status ?? "Active"}
-                    description="Account status"
+                    title="Employment Status"
+                    value={profile.employment_status}
+                    description=""
                 />
 
                 <StatCard
-                    title="Resume"
-                    value={profile.resume ? "Uploaded" : "Not uploaded"}
-                    description="Resume availability"
+                    title="Profile Visibility"
+                    value={profile.profile_visibility}
+                    description=""
                 />
 
                 <StatCard
-                    title="Career Profile"
-                    value={profile.career_status ?? "Student"}
-                    description="Career information"
+                    title="Join at"
+                    value={ formatDate(profile.created_at)}
+                    description=""
                 />
 
             </div>

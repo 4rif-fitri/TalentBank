@@ -1,7 +1,7 @@
 import TabHeading from "@/components/atoms/TabHeading/Index.jsx";
 import EmptyState from "@/components/atoms/EmptyState/Index.jsx";
 
-const SkillsTab = () => {
+const SkillsTab = ({profile}) => {
     const skills = profile.skills ?? [];
 
     return (

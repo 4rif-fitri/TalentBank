@@ -42,13 +42,6 @@ const ProfileTabs = ({tabs ,activeTab ,setActiveTab, profile }) => {
                 {activeTab === "main" && (
                     <MainTab
                         profile={profile}
-                        fullName={profile.fullName ?? ""}
-                        email={profile.email ?? ""}
-                        studentId={profile.studentId ?? ""}
-                        phone={profile.phone ?? ""}
-                        course={profile.course ?? ""}
-                        university={profile.university ?? ""}
-                        bio={profile.bio ?? ""}
                     />
                 )}
 
