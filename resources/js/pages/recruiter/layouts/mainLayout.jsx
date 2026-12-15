@@ -7,16 +7,16 @@ import Header from "@/components/molecules/Header/index.jsx";
 
 const menuItems = [
     { name: "Dashboard", path: "/" },
-    { name: "My Profile", path: "/profile" },
-    { name: "Resume", path: "/resume" },
+    { name: "Talent", path: "/Talent" },
+    { name: "like Talent", path: "/likeTalent" },
+    { name: "Position", path: "/position" },
     { name: "Invitations", path: "/invitations" },
     { name: "Interviews", path: "/interviews" },
     { name: "Job Offers", path: "/jobOffers" },
 ];
-export default function StudentLayout() {
+export default function RecuiterLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
-
     const closeSidebar = () => setSidebarOpen(false);
 
     const handleLogout = async () => {

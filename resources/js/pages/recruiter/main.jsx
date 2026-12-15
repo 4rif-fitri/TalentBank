@@ -1,30 +1,29 @@
 import { Routes, Route } from "react-router-dom";
-import StudentLayout from "./layouts/mainLayout.jsx";
+import RecuiterLayout from "./layouts/mainLayout.jsx";
+import {RecuiterProvider} from "@/pages/organizationAdmin/context/RecuiterContext.jsx";
+import Dashboard from "@/pages/recruiter/Pages/Dashboard.jsx";
+import Talent from "@/pages/recruiter/Pages/Talent.jsx";
+import Position from "@/pages/recruiter/Pages/Position.jsx";
+import Invitations from "@/pages/recruiter/Pages/Invitations.jsx";
+import Interviews from "@/pages/recruiter/Pages/Interviews.jsx";
+import JobOffers from "@/pages/recruiter/Pages/JobOffers.jsx";
+import LikeTalent from "@/pages/recruiter/Pages/LikeTalent.jsx";
 
-import { StudentProvider } from "./context/StudentContext.jsx";
-
-import Invitations from "@/pages/student/pages/Invitations.jsx";
-import Dashboard from "@/pages/student/pages/Dashboard.jsx";
-import Interviews from "@/pages/student/pages/Interviews.jsx";
-import JobOffers from "@/pages/student/pages/JobOffers.jsx";
-import Profile from "@/pages/student/pages/Profile.jsx";
-import Resume from "@/pages/student/pages/Resume.jsx";
-import Settings from "@/pages/student/pages/Settings.jsx";
 
 export default function Main() {
     return (
-        <StudentProvider>
+        <RecuiterProvider>
             <Routes>
-                <Route element={<StudentLayout />}>
+                <Route element={<RecuiterLayout />}>
                     <Route index element={<Dashboard />} />
-                    <Route path="resume" element={<Resume />} />
+                    <Route path="talent" element={<Talent />} />
+                    <Route path="likeTalent" element={<LikeTalent />} />
+                    <Route path="position" element={<Position />} />
                     <Route path="invitations" element={<Invitations />} />
                     <Route path="interviews" element={<Interviews />} />
                     <Route path="jobOffers" element={<JobOffers />} />
-                    <Route path="profile" element={<Profile />} />
-                    <Route path="settings" element={<Settings />} />
                 </Route>
             </Routes>
-        </StudentProvider>
+        </RecuiterProvider>
     );
 }

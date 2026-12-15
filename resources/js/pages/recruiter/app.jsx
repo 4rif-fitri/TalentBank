@@ -3,11 +3,11 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import Main from "./main.jsx";
 
-const rootElement = document.getElementById("student-root");
+const rootElement = document.getElementById("recruiter-root");
 
 if (rootElement) {
     createRoot(rootElement).render(
-        <BrowserRouter basename="/student">
+        <BrowserRouter basename="/recruiter">
             <Main />
         </BrowserRouter>
     );

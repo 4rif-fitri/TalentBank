@@ -10,7 +10,7 @@ import api from "@/shared/appApi.js";
 
 const RecuiterContext = createContext(null);
 
-export function StudentProvider({ children }) {
+export function RecuiterProvider({ children }) {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -69,12 +69,12 @@ export function StudentProvider({ children }) {
     );
 }
 
-export function useStudent() {
+export function useRecuiter() {
     const context = useContext(RecuiterContext);
 
     if (!context) {
         throw new Error(
-            "useStudent must be used inside StudentProvider"
+            "useRecuiter must be used inside RecuiterProvider"
         );
     }
 

@@ -1,4 +1,3 @@
-
 import {
     createContext,
     useContext,
@@ -18,8 +17,6 @@ export function StudentProvider({ children }) {
     const fetchProfile = async () => {
         const id = window.appConfig?.id;
 
-        console.log("Profile ID:", id);
-
         if (!id) {
             setError("User profile ID not found.");
             setLoading(false);
@@ -36,8 +33,6 @@ export function StudentProvider({ children }) {
 
             setProfile(response.data);
 
-            console.log("Profile API Response:", response);
-
         } catch (err) {
             console.error("Fetch profile error:", err);
             setError(err);
@@ -49,10 +44,6 @@ export function StudentProvider({ children }) {
     useEffect(() => {
         fetchProfile();
     }, []);
-
-    useEffect(() => {
-        console.log("Updated Profile:", profile);
-    }, [profile]);
 
     return (
         <RecuiterContext.Provider
@@ -69,12 +60,12 @@ export function StudentProvider({ children }) {
     );
 }
 
-export function useStudent() {
+export function useRecuiter() {
     const context = useContext(RecuiterContext);
 
     if (!context) {
         throw new Error(
-            "useStudent must be used inside StudentProvider"
+            "useRecuiter must be used inside RecuiterProvider"
         );
     }
 
