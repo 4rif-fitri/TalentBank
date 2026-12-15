@@ -7,7 +7,7 @@ const rootElement = document.getElementById("recruiter-root");
 
 if (rootElement) {
     createRoot(rootElement).render(
-        <BrowserRouter basename="/recruiter">
+        <BrowserRouter basename="/recruiterr">
             <Main />
         </BrowserRouter>
     );

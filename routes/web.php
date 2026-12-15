@@ -73,7 +73,7 @@ Route::middleware('auth')->get('/auth/me', function (Request $request) {
 })->name('auth.me');
 
 Route::view('/student/{any?}', 'App.studentApp')->where('any', '.*');
-Route::view('/recruiter/{any?}', 'App.recruiterApp')->where('any', '.*');
+Route::view('/recruiterr/{any?}', 'App.recruiterApp')->where('any', '.*');
 
 Route::get('/recruiterApp', function (){
     return view("App.recruiterApp");
