@@ -77,7 +77,7 @@ class JobOfferService
 
     /**
      * Retrieves job offers where the given profile is the sender
-     * 
+     *
      * @param int $senderId
      * @param ?string $offerStatus
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, JobOffer>
@@ -98,7 +98,7 @@ class JobOfferService
 
     /**
      * Retrieves job offers where the given profile is the receiver
-     * 
+     *
      * @param int $receiverId
      * @param ?string $offerStatus
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, JobOffer>
@@ -113,6 +113,24 @@ class JobOfferService
             ->when(isset($offerStatus), function ($query) use ($offerStatus) {
                 $query->where('offer_status', $offerStatus);
             })
+            ->where('receiver_profile_id', $receiverId)
+            ->get();
+    }
+
+    /**
+     * Retrieves job offers where the given profile is the receiver
+     *
+     * @param int $receiverId
+     * @param ?string $offerStatus
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, JobOffer>
+     */
+    public function getJobOffersByReceiverId(int $receiverId): Collection
+    {
+        return JobOffer::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'sender:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS
+        ])
             ->where('receiver_profile_id', $receiverId)
             ->get();
     }
@@ -150,7 +168,7 @@ class JobOfferService
 
     /**
      * Returns job offers filtered by position ID and receiver's profile ID
-     * 
+     *
      * @param int $receiverId
      * @param int $positionId
      * @param int $currentUserProfileId

@@ -239,6 +239,7 @@ Route::middleware(['auth', 'ajax', 'throttle:api'])->prefix('api')->group(functi
 
     Route::prefix('interviews')->group(function () {
         Route::get('/getInterviewsByStatusAndIntervieweeId', [InterviewController::class, 'getInterviewsByStatusAndIntervieweeId'])->name('interviews.getInterviewsByStatusAndIntervieweeId'); //+
+        Route::get('/getInterviewsByIntervieweeId', [InterviewController::class, 'getInterviewsByIntervieweeId'])->name('interviews.getInterviewsByIntervieweeId'); //+
         Route::get('/getInterviewById/{id}', [InterviewController::class, 'getInterviewById'])->name('interviews.getInterviewById'); //+
 
         Route::middleware('checkRole:Organization Admin,Recruiter')->group(function () {
@@ -255,6 +256,7 @@ Route::middleware(['auth', 'ajax', 'throttle:api'])->prefix('api')->group(functi
 
     Route::prefix('job-offers')->group(function () {
         Route::get('/getJobOffersByStatusAndReceiverId', [JobOfferController::class, 'getJobOffersByStatusAndReceiverId'])->name('jobOffers.getJobOffersByStatusAndReceiverId');
+        Route::get('/getJobOffersByReceiverId', [JobOfferController::class, 'getJobOffersByReceiverId'])->name('jobOffers.getJobOffersByReceiverId');
         Route::get('/getJobOfferById/{id}', [JobOfferController::class, 'getJobOfferById'])->name('jobOffers.getJobOfferById');
         Route::put('/acceptJobOffer/{id}', [JobOfferController::class, 'acceptJobOffer'])->name('jobOffers.acceptJobOffer');
         Route::put('/rejectJobOffer/{id}', [JobOfferController::class, 'rejectJobOffer'])->name('jobOffers.rejectJobOffer');

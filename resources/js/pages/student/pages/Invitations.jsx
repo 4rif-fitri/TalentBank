@@ -8,12 +8,15 @@ import TabNavigation from "@/components/molecules/TabNavigation/Index.jsx";
 import {
     Eye,
     Mail,
+    Check,
     XCircle,
     LoaderCircle,
 } from "lucide-react";
 
 import api from "@/shared/appApi.js";
 import InvitationDetail from "@/components/modals/Invitation/Detail.jsx";
+import {SuccessAlertModal, ConfirmAlertModal} from "@/components/modals/AlertModal/Index.jsx";
+import {formatDateShort} from "@/components/utils/DateFormat.js";
 
 const Invitations = () => {
     const [activeTab, setActiveTab] = useState("All");
@@ -27,11 +30,13 @@ const Invitations = () => {
 
     const [processingId, setProcessingId] = useState(null);
 
-    const { profile, loading } = useStudent();
+    const [confirmAction, setConfirmAction] = useState(null);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-    // ==========================================
-    // TABS
-    // ==========================================
+    const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
+
+    const { profile, loading } = useStudent();
 
     const tabs = [
         { id: "All", label: "All" },
@@ -41,19 +46,6 @@ const Invitations = () => {
         { id: "Withdrawn", label: "Withdrawn" },
         { id: "Expired", label: "Expired" },
     ];
-
-    // ==========================================
-    // HELPER: EXTRACT API DATA
-    // ==========================================
-
-    const extractResponseData = (responseData) => {
-        return responseData?.data ?? responseData;
-    };
-
-    // ==========================================
-    // HELPER: NORMALIZE STATUS
-    // Support both Accept/Accepted and Reject/Rejected
-    // ==========================================
 
     const normalizeStatus = (status) => {
         const normalized = String(status ?? "").trim().toLowerCase();
@@ -71,10 +63,6 @@ const Invitations = () => {
         return statusMapping[normalized] ?? status;
     };
 
-    // ==========================================
-    // GET ALL INVITATIONS
-    // ==========================================
-
     const getInvitationsByReceiverId = async () => {
         setIsLoading(true);
 
@@ -83,26 +71,15 @@ const Invitations = () => {
                 "/api/invitations/getInvitationsByReceiverId"
             );
 
-            const data = extractResponseData(response.data);
-
-            setAllInvitations(Array.isArray(data) ? data : []);
-
-            console.log("All Invitations:", data);
+            setAllInvitations(response.data);
 
         } catch (error) {
             console.error("Get All Invitations Error:", error);
-            console.error("Error Response:", error.response?.data);
-
             setAllInvitations([]);
-
         } finally {
             setIsLoading(false);
         }
     };
-
-    // ==========================================
-    // USE EFFECT
-    // ==========================================
 
     useEffect(() => {
         if (loading) return;
@@ -117,24 +94,17 @@ const Invitations = () => {
 
     }, [profile?.id, loading]);
 
-    // ==========================================
-    // FILTER INVITATIONS BY TAB (FRONTEND)
-    // ==========================================
-
     const filteredInvitations = useMemo(() => {
         if (activeTab === "All") {
             return allInvitations;
         }
 
         return allInvitations.filter(
-            (item) => normalizeStatus(item.invitation_status) === activeTab
+            (item) =>
+                normalizeStatus(item.invitation_status) === activeTab
         );
 
     }, [allInvitations, activeTab]);
-
-    // ==========================================
-    // STATISTICS
-    // ==========================================
 
     const pendingCount = allInvitations.filter(
         (item) => normalizeStatus(item.invitation_status) === "Pending"
@@ -152,18 +122,27 @@ const Invitations = () => {
         (item) => normalizeStatus(item.invitation_status) === "Withdrawn"
     ).length;
 
-    // ==========================================
-    // ACCEPT / REJECT INVITATION
-    // ==========================================
+    const handleInvitationAction = (id, action) => {
+        setConfirmAction({
+            id,
+            type: action,
+        });
 
-    const handleInvitationAction = async (id, action) => {
-        const actionName = action === "accept" ? "Accept" : "Reject";
+        setIsConfirmOpen(true);
+    };
+
+    const executeInvitationAction = async () => {
+        if (!confirmAction) return;
+
+        const { id, type } = confirmAction;
+
+        const actionName = type === "accept" ? "Accept" : "Reject";
 
         try {
             setProcessingId(id);
 
             const response = await api.put(
-                `/api/invitations/${action}Invitation/${id}`
+                `/api/invitations/${type}Invitation/${id}`
             );
 
             console.log(
@@ -171,10 +150,11 @@ const Invitations = () => {
                 response.data
             );
 
-            // Keep the API/database status values
-            const updatedStatus = action === "accept" ? "Accept" : "Reject";
+            const updatedStatus = type === "accept"
+                ? "Accept"
+                : "Reject";
 
-            // Update all invitations
+            // Update invitation list
             setAllInvitations((prev) =>
                 prev.map((item) =>
                     item.id === id
@@ -186,7 +166,7 @@ const Invitations = () => {
                 )
             );
 
-            // Update selected invitation in modal
+            // Update selected invitation in detail modal
             setSelectedInvitation((prev) => {
                 if (!prev || prev.id !== id) return prev;
 
@@ -195,6 +175,19 @@ const Invitations = () => {
                     invitation_status: updatedStatus,
                 };
             });
+
+            // Close confirmation modal
+            setIsConfirmOpen(false);
+            setConfirmAction(null);
+
+            // Show success modal
+            setSuccessMessage(
+                type === "accept"
+                    ? "You have successfully accepted the invitation."
+                    : "You have successfully rejected the invitation."
+            );
+
+            setIsSuccessOpen(true);
 
         } catch (error) {
             console.error(
@@ -217,15 +210,11 @@ const Invitations = () => {
         }
     };
 
-    // ==========================================
-    // GET INVITATION BY ID
-    // ==========================================
-
     const handleView = async (item) => {
         console.log("VIEW BUTTON CLICKED:", item);
 
-        setIsModalOpen(true);
         setSelectedInvitation(item);
+        setIsModalOpen(true);
         setIsLoadingDetails(true);
 
         try {
@@ -233,7 +222,7 @@ const Invitations = () => {
                 `/api/invitations/getInvitationById/${item.id}`
             );
 
-            const data = extractResponseData(response.data);
+            const data = response.data;
 
             if (data && !Array.isArray(data)) {
                 setSelectedInvitation(data);
@@ -250,19 +239,11 @@ const Invitations = () => {
         }
     };
 
-    // ==========================================
-    // CLOSE MODAL
-    // ==========================================
-
     const closeModal = () => {
         setIsModalOpen(false);
         setSelectedInvitation(null);
         setIsLoadingDetails(false);
     };
-
-    // ==========================================
-    // STATUS STYLE
-    // ==========================================
 
     const getStatusClass = (status) => {
         const normalizedStatus = normalizeStatus(status);
@@ -278,310 +259,223 @@ const Invitations = () => {
         return styles[normalizedStatus] ?? "bg-gray-300 border-gray-500";
     };
 
-    // ==========================================
-    // STATUS LABEL
-    // ==========================================
-
     const getStatusLabel = (status) => {
         return normalizeStatus(status) ?? "-";
     };
 
-    // ==========================================
-    // FORMAT DATE
-    // ==========================================
-
-    const formatDate = (date) => {
-        if (!date) return "-";
-
-        return new Date(date).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        });
-    };
-
-    // ==========================================
-    // RENDER
-    // ==========================================
-
     return (
-        <div className="space-y-8">
+        <>
+            <div className="space-y-8">
 
-            {/* PAGE HEADER */}
+                <section>
+                    <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
+                        Invitations
+                    </h1>
 
-            <section>
-                <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
-                    Invitations
-                </h1>
+                    <p className="text-sm text-gray-500 mt-2">
+                        Manage your job invitations from organizations.
+                    </p>
 
-                <p className="text-sm text-gray-500 mt-2">
-                    Manage your job invitations from organizations.
-                </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-5">
 
-                {/* STATISTICS */}
+                        <StatCard
+                            title="Pending Invitations"
+                            value={pendingCount}
+                        />
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-5">
+                        <StatCard
+                            title="Accepted Invitations"
+                            value={acceptedCount}
+                        />
 
-                    <StatCard
-                        title="Pending Invitations"
-                        value={pendingCount}
-                    />
+                        <StatCard
+                            title="Rejected Invitations"
+                            value={rejectedCount}
+                        />
 
-                    <StatCard
-                        title="Accepted Invitations"
-                        value={acceptedCount}
-                    />
+                        <StatCard
+                            title="Withdrawn Invitations"
+                            value={withdrawnCount}
+                        />
 
-                    <StatCard
-                        title="Rejected Invitations"
-                        value={rejectedCount}
-                    />
+                    </div>
 
-                    <StatCard
-                        title="Withdrawn Invitations"
-                        value={withdrawnCount}
-                    />
+                    <section className="border border-black bg-white brutal-shadow mt-5">
 
-                </div>
+                        <TabNavigation
+                            tabs={tabs}
+                            activeTab={activeTab}
+                            setActiveTab={setActiveTab}
+                        />
 
-                {/* TABLE SECTION */}
+                        {/* TABLE */}
 
-                <section className="border border-black bg-white brutal-shadow mt-5">
+                        <div className="w-full overflow-x-auto px-4 pb-4">
 
-                    {/* TABS */}
+                            <table className="w-full min-w-[900px] border-collapse text-sm">
 
-                    <TabNavigation
-                        tabs={tabs}
-                        activeTab={activeTab}
-                        setActiveTab={setActiveTab}
-                    />
+                                <thead>
+                                <tr className="border-b border-black text-left text-gray-500 uppercase text-xs">
 
-                    {/* TABLE */}
+                                    <th className="py-4 px-3">Sender</th>
+                                    <th className="py-4 px-3">Position</th>
+                                    <th className="py-4 px-3">Organization</th>
+                                    <th className="py-4 px-3">Invitation Date</th>
+                                    <th className="py-4 px-3">Expires At</th>
+                                    <th className="py-4 px-3">Status</th>
+                                    <th className="py-4 px-3 text-right">Actions</th>
 
-                    <div className="w-full overflow-x-auto px-4 pb-4">
-
-                        <table className="w-full min-w-[900px] border-collapse text-sm">
-
-                            <thead>
-                            <tr className="border-b border-black text-left text-gray-500 uppercase text-xs">
-
-                                <th className="py-4 px-3">
-                                    Sender
-                                </th>
-
-                                <th className="py-4 px-3">
-                                    Position
-                                </th>
-
-                                <th className="py-4 px-3">
-                                    Organization
-                                </th>
-
-                                <th className="py-4 px-3">
-                                    Invitation Date
-                                </th>
-
-                                <th className="py-4 px-3">
-                                    Expires At
-                                </th>
-
-                                <th className="py-4 px-3">
-                                    Status
-                                </th>
-
-                                <th className="py-4 px-3 text-right">
-                                    Actions
-                                </th>
-
-                            </tr>
-                            </thead>
-
-                            <tbody>
-
-                            {isLoading ? (
-
-                                <tr>
-                                    <td
-                                        colSpan="7"
-                                        className="text-center py-10 text-gray-500"
-                                    >
-                                        <div className="flex items-center justify-center gap-2">
-                                            <LoaderCircle
-                                                size={18}
-                                                className="animate-spin"
-                                            />
-                                            Loading invitations...
-                                        </div>
-                                    </td>
                                 </tr>
+                                </thead>
 
-                            ) : filteredInvitations.length > 0 ? (
+                                <tbody>
 
-                                filteredInvitations.map((item) => (
+                                {isLoading ? (
 
-                                    <tr
-                                        key={item.id}
-                                        className="border-b border-black last:border-b-0 hover:bg-gray-50"
-                                    >
-
-                                        {/* SENDER */}
-
-                                        <td className="py-3 px-3">
-                                            <div>
-                                                <p className="font-semibold text-gray-900">
-                                                    {item.sender?.name ?? "Unknown"}
-                                                </p>
-
-                                                <p className="text-xs text-gray-500">
-                                                    {item.sender?.headline ?? "-"}
-                                                </p>
+                                    <tr>
+                                        <td
+                                            colSpan="7"
+                                            className="text-center py-10 text-gray-500"
+                                        >
+                                            <div className="flex items-center justify-center gap-2">
+                                                <LoaderCircle
+                                                    size={18}
+                                                    className="animate-spin"
+                                                />
+                                                Loading invitations...
                                             </div>
                                         </td>
+                                    </tr>
 
-                                        {/* POSITION */}
+                                ) : filteredInvitations.length > 0 ? (
 
-                                        <td className="py-3 px-3">
-                                                <span className="font-medium">
-                                                    {item.position?.position_title ?? "-"}
-                                                </span>
-                                        </td>
+                                    filteredInvitations.map((item) => (
 
-                                        {/* ORGANIZATION */}
+                                        <tr key={item.id}
+                                            className="border-b border-black last:border-b-0 hover:bg-gray-50">
 
-                                        <td className="py-3 px-3">
+                                            <td className="py-3 px-3">
+                                                <div>
+                                                    <p className="font-semibold text-gray-900">
+                                                        {item.sender?.name ?? "Unknown"}
+                                                    </p>
+
+                                                    <p className="text-xs text-gray-500">
+                                                        {item.sender?.headline ?? "-"}
+                                                    </p>
+                                                </div>
+                                            </td>
+
+                                            <td className="py-3 px-3">
+                                                    <span className="font-medium">
+                                                        {item.position?.position_title ?? "-"}
+                                                    </span>
+                                            </td>
+
+                                            <td className="py-3 px-3">
                                                 <span className="font-medium">
                                                     {item.position?.organization?.company_name ?? "-"}
                                                 </span>
-                                        </td>
+                                            </td>
 
-                                        {/* INVITATION DATE */}
+                                            <td className="py-3 px-3 whitespace-nowrap">
+                                                {formatDateShort(item.created_at)}
+                                            </td>
 
-                                        <td className="py-3 px-3 whitespace-nowrap">
-                                            {formatDate(item.created_at)}
-                                        </td>
+                                            <td className="py-3 px-3 whitespace-nowrap">
+                                                {formatDateShort(item.expires_at)}
+                                            </td>
 
-                                        {/* EXPIRATION DATE */}
-
-                                        <td className="py-3 px-3 whitespace-nowrap">
-                                            {formatDate(item.expires_at)}
-                                        </td>
-
-                                        {/* STATUS */}
-
-                                        <td className="py-3 px-3">
-                                                <span
-                                                    className={`inline-block border px-2 py-1 text-[11px] font-semibold rounded-sm ${getStatusClass(
+                                            <td className="py-3 px-3">
+                                                <span className={`inline-block border px-2 py-1 text-[11px] font-semibold rounded-sm ${getStatusClass(
                                                         item.invitation_status
-                                                    )}`}
-                                                >
+                                                    )}`}>
                                                     {getStatusLabel(item.invitation_status)}
                                                 </span>
-                                        </td>
+                                            </td>
 
-                                        {/* ACTIONS */}
+                                            <td className="py-3 px-3">
+                                                <div className="flex justify-end items-center gap-1.5">
 
-                                        <td className="py-3 px-3">
-                                            <div className="flex justify-end items-center gap-1.5">
+                                                    <button type="button" onClick={() => handleView(item)}
+                                                        title="View invitation"
+                                                        className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
+                                                    >
+                                                        <Eye size={15} />
+                                                    </button>
 
-                                                {/* VIEW */}
+                                                    {normalizeStatus(item.invitation_status) === "Pending" && (
+                                                        <>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleView(item)}
-                                                    title="View invitation"
-                                                    className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
-                                                >
-                                                    <Eye size={15} />
-                                                </button>
-
-                                                {/* ACCEPT & REJECT */}
-
-                                                {normalizeStatus(item.invitation_status) === "Pending" && (
-                                                    <>
-
-                                                        <button
-                                                            type="button"
-                                                            disabled={processingId === item.id}
-                                                            onClick={() =>
-                                                                handleInvitationAction(
-                                                                    item.id,
-                                                                    "accept"
-                                                                )
-                                                            }
-                                                            title="Accept invitation"
-                                                            className="w-8 h-8 border border-green-600 text-green-700 rounded-full flex items-center justify-center hover:bg-green-600 hover:text-white transition disabled:opacity-50"
-                                                        >
-                                                            {processingId === item.id ? (
-                                                                <LoaderCircle
-                                                                    size={15}
-                                                                    className="animate-spin"
-                                                                />
-                                                            ) : (
+                                                            <button
+                                                                type="button"
+                                                                disabled={processingId === item.id}
+                                                                onClick={() =>
+                                                                    handleInvitationAction(
+                                                                        item.id,
+                                                                        "accept"
+                                                                    )
+                                                                }
+                                                                title="Accept invitation"
+                                                                className="w-8 h-8 border border-green-600 text-green-700 rounded-full flex items-center justify-center hover:bg-green-600 hover:text-white transition disabled:opacity-50"
+                                                            >
                                                                 <Check size={15} />
-                                                            )}
-                                                        </button>
+                                                            </button>
 
-                                                        <button
-                                                            type="button"
-                                                            disabled={processingId === item.id}
-                                                            onClick={() =>
-                                                                handleInvitationAction(
-                                                                    item.id,
-                                                                    "reject"
-                                                                )
-                                                            }
-                                                            title="Reject invitation"
-                                                            className="w-8 h-8 border border-red-600 text-red-700 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition disabled:opacity-50"
-                                                        >
-                                                            <XCircle size={15} />
-                                                        </button>
+                                                            <button
+                                                                type="button"
+                                                                disabled={processingId === item.id}
+                                                                onClick={() =>
+                                                                    handleInvitationAction(
+                                                                        item.id,
+                                                                        "reject"
+                                                                    )
+                                                                }
+                                                                title="Reject invitation"
+                                                                className="w-8 h-8 border border-red-600 text-red-700 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition disabled:opacity-50"
+                                                            >
+                                                                <XCircle size={15} />
+                                                            </button>
 
-                                                    </>
-                                                )}
+                                                        </>
+                                                    )}
 
+                                                </div>
+                                            </td>
+
+                                        </tr>
+
+                                    ))
+
+                                ) : (
+
+                                    <tr>
+                                        <td colSpan="7" className="text-center py-12">
+                                            <div className="flex flex-col items-center gap-2">
+                                                <Mail size={32} className="text-gray-400"/>
+                                                <p className="font-semibold text-gray-700">
+                                                    No invitations found
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    You don't have any {activeTab.toLowerCase()} invitations.
+                                                </p>
                                             </div>
                                         </td>
-
                                     </tr>
 
-                                ))
+                                )}
 
-                            ) : (
+                                </tbody>
 
-                                <tr>
-                                    <td
-                                        colSpan="7"
-                                        className="text-center py-12"
-                                    >
-                                        <div className="flex flex-col items-center gap-2">
+                            </table>
 
-                                            <Mail
-                                                size={32}
-                                                className="text-gray-400"
-                                            />
-
-                                            <p className="font-semibold text-gray-700">
-                                                No invitations found
-                                            </p>
-
-                                            <p className="text-xs text-gray-500">
-                                                You don't have any {activeTab.toLowerCase()} invitations.
-                                            </p>
-
-                                        </div>
-                                    </td>
-                                </tr>
-
-                            )}
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
+                        </div>
+                    </section>
                 </section>
-            </section>
 
+            </div>
+
+            {isModalOpen && (
                 <InvitationDetail
                     closeModal={closeModal}
                     isLoadingDetails={isLoadingDetails}
@@ -591,8 +485,31 @@ const Invitations = () => {
                     processingId={processingId}
                     handleInvitationAction={handleInvitationAction}
                 />
+            )}
 
-        </div>
+            <ConfirmAlertModal
+                isOpen={isConfirmOpen}
+                action={confirmAction}
+                isLoading={processingId !== null}
+                onConfirm={executeInvitationAction}
+                onCancel={() => {
+                    if (processingId !== null) return;
+
+                    setIsConfirmOpen(false);
+                    setConfirmAction(null);
+                }}
+            />
+
+            <SuccessAlertModal
+                isOpen={isSuccessOpen}
+                message={successMessage}
+                onClose={() => {
+                    setIsSuccessOpen(false);
+                    setSuccessMessage("");
+                }}
+            />
+
+        </>
     );
 };
 

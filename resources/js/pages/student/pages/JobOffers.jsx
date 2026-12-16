@@ -1,529 +1,532 @@
 
-import { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useStudent } from "@/pages/student/context/StudentContext.jsx";
 
 import StatCard from "@/components/atoms/StatCard/Index.jsx";
 import TabNavigation from "@/components/molecules/TabNavigation/Index.jsx";
 
-import { Eye, Pencil, Trash2, X } from "lucide-react";
+import {
+    Eye,
+    BriefcaseBusiness,
+    Check,
+    XCircle,
+    Clock,
+    LoaderCircle,
+} from "lucide-react";
 
-const initialOrders = [
-    {
-        id: 1,
-        order: "ORD-1001",
-        customer: "Northwind Supply",
-        email: "orders@northwind.test",
-        date: "2026-11-30",
-        payment: "Card",
-        total: "1326",
-        status: "Pending",
-        address: "12 Foundry Street, Unit 1, Rotterdam, NL",
-    },
-    {
-        id: 2,
-        order: "ORD-1002",
-        customer: "Rina Kaur",
-        email: "rina@brutalism.test",
-        date: "2026-11-29",
-        payment: "PayPal",
-        total: "640",
-        status: "Processing",
-        address: "Rotterdam, NL",
-    },
-    {
-        id: 3,
-        order: "ORD-1003",
-        customer: "Harbour Logistics",
-        email: "buy@harbour.test",
-        date: "2026-11-28",
-        payment: "Bank transfer",
-        total: "806",
-        status: "Shipped",
-        address: "Amsterdam, NL",
-    },
-    {
-        id: 4,
-        order: "ORD-1004",
-        customer: "Jonas Tiller",
-        email: "jonas@brutalism.test",
-        date: "2026-11-27",
-        payment: "Card",
-        total: "536",
-        status: "Delivered",
-        address: "Utrecht, NL",
-    },
-    {
-        id: 5,
-        order: "ORD-1005",
-        customer: "Quarry Media",
-        email: "hello@quarry.test",
-        date: "2026-11-26",
-        payment: "PayPal",
-        total: "476",
-        status: "Delivered",
-        address: "Den Haag, NL",
-    },
-    {
-        id: 6,
-        order: "ORD-1006",
-        customer: "Mila Novak",
-        email: "mila@brutalism.test",
-        date: "2026-11-25",
-        payment: "Bank transfer",
-        total: "444",
-        status: "Cancelled",
-        address: "Leiden, NL",
-    },
-    {
-        id: 7,
-        order: "ORD-1007",
-        customer: "Lanternfish Co",
-        email: "team@lanternfish.test",
-        date: "2026-11-24",
-        payment: "Card",
-        total: "796",
-        status: "Pending",
-        address: "Delft, NL",
-    },
-    {
-        id: 8,
-        order: "ORD-1008",
-        customer: "Omar Haddad",
-        email: "omar@brutalism.test",
-        date: "2026-11-23",
-        payment: "PayPal",
-        total: "416",
-        status: "Processing",
-        address: "Eindhoven, NL",
-    },
-];
+import api from "@/shared/appApi.js";
+
+import JobOfferDetail from "@/components/modals/JobOffer/Detail.jsx";
+
+import {
+    SuccessAlertModal,
+    ConfirmAlertModal,
+} from "@/components/modals/AlertModal/Index.jsx";
+
+import { formatDateShort } from "@/components/utils/DateFormat.js";
 
 const JobOffers = () => {
-    const [activeTab, setActiveTab] = useState("Pending");
-    const [orders, setOrders] = useState(initialOrders);
-    const [selectedRows, setSelectedRows] = useState([]);
+    const { profile, loading } = useStudent();
 
-    // Modal state
+    const [activeTab, setActiveTab] = useState("All");
+    const [allJobOffers, setAllJobOffers] = useState([]);
+
+    const [isLoading, setIsLoading] = useState(true);
+
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingOrder, setEditingOrder] = useState(null);
+    const [selectedJobOffer, setSelectedJobOffer] = useState(null);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+
+    const [processingId, setProcessingId] = useState(null);
+
+    const [confirmAction, setConfirmAction] = useState(null);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
 
     const tabs = [
+        { id: "All", label: "All" },
         { id: "Pending", label: "Pending" },
-        { id: "Accept", label: "Accept" },
-        { id: "Reject", label: "Reject" },
+        { id: "Accepted", label: "Accepted" },
+        { id: "Rejected", label: "Rejected" },
+        { id: "Expired", label: "Expired" },
+        { id: "Withdrawn", label: "Withdrawn" },
     ];
 
-    // Filter table
-    const filteredOrders = orders.filter((item) => {
-        if (activeTab === "Pending") {
-            return ["Pending", "Processing"].includes(item.status);
-        }
+    const normalizeStatus = (status) =>
+        String(status ?? "").trim().toLowerCase();
 
-        if (activeTab === "Accept") {
-            return ["Shipped", "Delivered"].includes(item.status);
-        }
-
-        if (activeTab === "Reject") {
-            return item.status === "Cancelled";
-        }
-
-        return true;
-    });
-
-    // Status badge
-    const getStatusClass = (status) => {
-        const styles = {
-            Pending: "bg-amber-300 border-amber-500",
-            Processing: "bg-yellow-300 border-yellow-500",
-            Shipped: "bg-sky-300 border-sky-500",
-            Delivered: "bg-green-300 border-green-500",
-            Cancelled: "bg-red-300 border-red-500",
+    const getStatusLabel = (status) => {
+        const labels = {
+            pending: "Pending",
+            accepted: "Accepted",
+            rejected: "Rejected",
+            expired: "Expired",
+            withdrawn: "Withdrawn",
         };
 
-        return styles[status] ?? "bg-gray-300 border-gray-500";
+        return labels[normalizeStatus(status)] ?? status ?? "-";
     };
 
-    // Open edit modal
-    const handleEdit = (order) => {
-        setEditingOrder({ ...order });
+    const getStatusClass = (status) => {
+        switch (normalizeStatus(status)) {
+            case "pending":
+                return "bg-yellow-100 text-yellow-700 border-yellow-300";
+
+            case "accepted":
+                return "bg-green-100 text-green-700 border-green-300";
+
+            case "rejected":
+                return "bg-red-100 text-red-700 border-red-300";
+
+            case "expired":
+                return "bg-gray-100 text-gray-700 border-gray-300";
+
+            case "withdrawn":
+                return "bg-orange-100 text-orange-700 border-orange-300";
+
+            default:
+                return "bg-gray-100 text-gray-700 border-gray-300";
+        }
+    };
+
+    const formatSalary = (amount, period) => {
+        if (!amount) return "-";
+
+        const formattedAmount = Number(amount).toLocaleString("en-MY", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+        return `RM ${formattedAmount}${period ? ` / ${period}` : ""}`;
+    };
+
+    const formatDate = (date) => {
+        if (!date) return "-";
+        return formatDateShort(date);
+    };
+
+    // GET ALL JOB OFFERS
+    const fetchJobOffers = async () => {
+        try {
+            setIsLoading(true);
+
+            const response = await api.get(
+                "/api/job-offers/getJobOffersByReceiverId"
+            );
+
+            const data = response.data?.data ?? response.data;
+
+            setAllJobOffers(Array.isArray(data) ? data : []);
+
+        } catch (error) {
+            console.error("Failed to fetch job offers:", error);
+            setAllJobOffers([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (loading) return;
+
+        if (!profile?.id) {
+            setIsLoading(false);
+            return;
+        }
+
+        fetchJobOffers();
+    }, [profile?.id, loading]);
+
+    // FILTER JOB OFFERS
+    const filteredJobOffers = useMemo(() => {
+        if (activeTab === "All") {
+            return allJobOffers;
+        }
+
+        return allJobOffers.filter(
+            (item) =>
+                normalizeStatus(item.offer_status) ===
+                normalizeStatus(activeTab)
+        );
+    }, [allJobOffers, activeTab]);
+
+    // STATISTICS
+    const statistics = useMemo(() => {
+        return {
+            total: allJobOffers.length,
+
+            pending: allJobOffers.filter(
+                (item) => normalizeStatus(item.offer_status) === "pending"
+            ).length,
+
+            accepted: allJobOffers.filter(
+                (item) => normalizeStatus(item.offer_status) === "accepted"
+            ).length,
+
+            rejected: allJobOffers.filter(
+                (item) => normalizeStatus(item.offer_status) === "rejected"
+            ).length,
+        };
+    }, [allJobOffers]);
+
+    // VIEW JOB OFFER DETAILS
+    const handleView = async (item) => {
         setIsModalOpen(true);
+        setSelectedJobOffer(item);
+        setIsLoadingDetails(true);
+
+        try {
+            const response = await api.get(
+                `/api/job-offers/getJobOfferById/${item.id}`
+            );
+
+            const data = response.data?.data ?? response.data;
+
+            setSelectedJobOffer(
+                data && !Array.isArray(data) ? data : item
+            );
+
+        } catch (error) {
+            console.error("Failed to fetch job offer details:", error);
+        } finally {
+            setIsLoadingDetails(false);
+        }
     };
 
-    // Close modal
     const closeModal = () => {
+        if (processingId !== null) return;
+
         setIsModalOpen(false);
-        setEditingOrder(null);
+        setSelectedJobOffer(null);
     };
 
-    // Update form state
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+    // OPEN CONFIRMATION
+    const handleJobOfferAction = (id, action) => {
+        setConfirmAction({
+            id,
+            action,
+        });
 
-        setEditingOrder((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
+        setIsConfirmOpen(true);
     };
 
-    // Save edited order
-    const handleSave = (e) => {
-        e.preventDefault();
+    // ACCEPT / REJECT JOB OFFER
+    const executeJobOfferAction = async () => {
+        if (!confirmAction) return;
 
-        setOrders((previous) =>
-            previous.map((order) =>
-                order.id === editingOrder.id
-                    ? { ...editingOrder }
-                    : order
-            )
-        );
+        const { id, action } = confirmAction;
 
-        closeModal();
-    };
+        try {
+            setProcessingId(id);
 
-    // Delete order
-    const handleDelete = (order) => {
-        const confirmed = window.confirm(
-            `Are you sure you want to delete ${order.order}?`
-        );
+            const endpoint =
+                action === "accept"
+                    ? `/api/job-offers/acceptJobOffer/${id}`
+                    : `/api/job-offers/rejectJobOffer/${id}`;
 
-        if (!confirmed) return;
+            await api.put(endpoint);
 
-        setOrders((previous) =>
-            previous.filter((item) => item.id !== order.id)
-        );
+            const updatedStatus =
+                action === "accept" ? "Accepted" : "Rejected";
 
-        setSelectedRows((previous) =>
-            previous.filter((id) => id !== order.id)
-        );
-    };
+            setAllJobOffers((previous) =>
+                previous.map((item) =>
+                    item.id === id
+                        ? { ...item, offer_status: updatedStatus }
+                        : item
+                )
+            );
 
-    const handleView = (order) => {
-        console.log("View order:", order);
+            setSelectedJobOffer((previous) =>
+                previous?.id === id
+                    ? { ...previous, offer_status: updatedStatus }
+                    : previous
+            );
+
+            setIsConfirmOpen(false);
+            setConfirmAction(null);
+
+            setSuccessMessage(
+                action === "accept"
+                    ? "Job offer accepted successfully."
+                    : "Job offer rejected successfully."
+            );
+
+            setIsSuccessOpen(true);
+
+        } catch (error) {
+            console.error("Failed to process job offer:", error);
+
+            const message =
+                error.response?.data?.message ??
+                "Something went wrong. Please try again.";
+
+            setSuccessMessage(message);
+            setIsConfirmOpen(false);
+            setConfirmAction(null);
+            setIsSuccessOpen(true);
+
+        } finally {
+            setProcessingId(null);
+        }
     };
 
     return (
-        <div className="space-y-8">
+        <>
+            <div className="space-y-8">
 
-            {/* Page Header */}
-            <section>
-                <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
-                    JobOffers
-                </h1>
+                {/* PAGE HEADER */}
 
-                {/* Statistics */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mt-5">
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
-                </div>
+                <section>
 
-                {/* Table Section */}
+                    <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
+                        Job Offers
+                    </h1>
+
+                    <p className="text-sm text-gray-500 mt-2">
+                        Manage and review job offers received from organizations.
+                    </p>
+
+
+                    {/* STATISTICS */}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-5">
+
+                        <StatCard
+                            title="Total Offers"
+                            value={statistics.total}
+                            icon={BriefcaseBusiness}
+                        />
+
+                        <StatCard
+                            title="Pending"
+                            value={statistics.pending}
+                            icon={Clock}
+                        />
+
+                        <StatCard
+                            title="Accepted"
+                            value={statistics.accepted}
+                            icon={Check}
+                        />
+
+                        <StatCard
+                            title="Rejected"
+                            value={statistics.rejected}
+                            icon={XCircle}
+                        />
+
+                    </div>
+
+                </section>
+
+
+                {/* JOB OFFERS TABLE */}
+
                 <section className="border border-black bg-white brutal-shadow mt-5">
 
                     <TabNavigation
                         tabs={tabs}
                         activeTab={activeTab}
-                        setActiveTab={(tab) => {
-                            setActiveTab(tab);
-                            setSelectedRows([]);
-                        }}
+                        setActiveTab={setActiveTab}
                     />
 
                     <div className="w-full overflow-x-auto px-4 pb-4">
-                        <table className="w-full min-w-[900px] border-collapse text-sm">
+
+                        <table className="w-full min-w-[1100px] border-collapse text-sm">
 
                             <thead>
+
                             <tr className="border-b border-black text-left text-gray-500 uppercase text-xs">
-                                <th className="py-4 px-3">Order</th>
-                                <th className="py-4 px-3">Customer</th>
-                                <th className="py-4 px-3">Date</th>
-                                <th className="py-4 px-3">Payment</th>
-                                <th className="py-4 px-3">Total</th>
-                                <th className="py-4 px-3">Status</th>
-                                <th className="py-4 px-3 text-right">Actions</th>
+
+                                <th className="py-3 px-3">Job Offer</th>
+
+                                <th className="py-3 px-3">Organization</th>
+
+                                <th className="py-3 px-3">Position</th>
+
+                                <th className="py-3 px-3">Salary</th>
+
+                                <th className="py-3 px-3">Status</th>
+
+                                <th className="py-3 px-3 text-center">Actions</th>
+
                             </tr>
+
                             </thead>
 
                             <tbody>
-                            {filteredOrders.map((item) => (
-                                <tr
-                                    key={item.id}
-                                    className="border-b border-black last:border-b-0 hover:bg-gray-50"
-                                >
 
-                                    <td className="py-3 px-3">
-                                            <span className="font-bold text-xs">
-                                                {item.order}
-                                            </span>
-                                    </td>
+                            {isLoading ? (
 
-                                    <td className="py-3 px-3">
-                                        <div className="font-semibold text-gray-900">
-                                            {item.customer}
-                                        </div>
-                                        <div className="text-xs text-gray-500">
-                                            {item.email}
-                                        </div>
-                                    </td>
-
-                                    <td className="py-3 px-3 whitespace-nowrap">
-                                        {new Date(item.date + "T00:00:00").toLocaleDateString(
-                                            "en-US",
-                                            {
-                                                month: "short",
-                                                day: "numeric",
-                                                year: "numeric",
-                                            }
-                                        )}
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                        {item.payment}
-                                    </td>
-
-                                    <td className="py-3 px-3 font-medium">
-                                        ${Number(item.total).toLocaleString("en-US")}
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                            <span
-                                                className={`inline-block border px-2 py-1 text-[11px] font-semibold rounded-sm ${getStatusClass(item.status)}`}
-                                            >
-                                                {item.status}
-                                            </span>
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                        <div className="flex justify-end items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleView(item)}
-                                                title="View"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
-                                            >
-                                                <Eye size={15} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleEdit(item)}
-                                                title="Edit"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
-                                            >
-                                                <Pencil size={15} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDelete(item)}
-                                                title="Delete"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white hover:border-red-500 transition"
-                                            >
-                                                <Trash2 size={15} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-
-                            {filteredOrders.length === 0 && (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-10 text-gray-500">
-                                        No records found.
+
+                                    <td colSpan="8" className="py-10 text-center text-gray-500">
+
+                                        <div className="flex justify-center items-center gap-2">
+
+                                            <LoaderCircle
+                                                size={18}
+                                                className="animate-spin"
+                                            />
+
+                                            Loading job offers...
+
+                                        </div>
+
                                     </td>
+
                                 </tr>
+
+                            ) : filteredJobOffers.length === 0 ? (
+
+                                <tr>
+
+                                    <td colSpan="8" className="py-10 text-center text-gray-500">
+
+                                        No job offers found.
+
+                                    </td>
+
+                                </tr>
+
+                            ) : (
+
+                                filteredJobOffers.map((item) => (
+
+                                    <tr
+                                        key={item.id}
+                                        className="border-b border-black last:border-b-0 hover:bg-gray-50"
+                                    >
+
+                                        <td className="py-3 px-3">
+
+                                            <p className="font-semibold text-[#101B2D]">
+                                                {item.title ?? "-"}
+                                            </p>
+
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                Offer #{item.id}
+                                            </p>
+
+                                        </td>
+
+
+                                        <td className="py-3 px-3">
+
+                                            <p className="font-medium">
+                                                {item.position?.organization?.company_name ?? "-"}
+                                            </p>
+
+                                        </td>
+
+
+                                        <td className="py-3 px-3">
+
+                                            {item.position?.position_title ?? "-"}
+
+                                        </td>
+
+
+                                        <td className="py-3 px-3 font-medium">
+
+                                            {formatSalary(
+                                                item.salary_amount,
+                                                item.salary_period
+                                            )}
+
+                                        </td>
+
+
+                                        <td className="py-3 px-3">
+
+                                                <span
+                                                    className={`inline-block border px-3 py-1.5 text-xs font-semibold ${getStatusClass(item.offer_status)}`}
+                                                >
+                                                    {getStatusLabel(item.offer_status)}
+                                                </span>
+
+                                        </td>
+
+
+                                        <td className="py-3 px-3">
+
+                                            <div className="flex items-center justify-center gap-2">
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleView(item)}
+                                                    title="View Details"
+                                                    className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
+                                                >
+                                                    <Eye size={15} />
+                                                </button>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                ))
+
                             )}
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 </section>
-            </section>
 
-            {isModalOpen && editingOrder && (
-                <div
-                    className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4"
-                    onMouseDown={(e) => {
-                        if (e.target === e.currentTarget) closeModal();
-                    }}
-                >
-                    <div className="w-full max-w-[460px] bg-white border border-black shadow-[6px_6px_0_#000]">
+            </div>
 
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-black">
-                            <h2 className="text-base font-bold text-black">
-                                Edit order
-                            </h2>
 
-                            <button
-                                type="button"
-                                onClick={closeModal}
-                                className="w-8 h-8 rounded-full border border-black flex items-center justify-center hover:bg-black hover:text-white transition"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
+            {/* DETAIL MODAL */}
 
-                        {/* Modal Form */}
-                        <form onSubmit={handleSave}>
+            {isModalOpen && (
 
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-5">
+                <JobOfferDetail
+                    closeModal={closeModal}
+                    isLoadingDetails={isLoadingDetails}
+                    selectedJobOffer={selectedJobOffer}
+                    getStatusLabel={getStatusLabel}
+                    getStatusClass={getStatusClass}
+                    processingId={processingId}
+                    handleJobOfferAction={handleJobOfferAction}
+                />
 
-                                {/* Order Number */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Order number
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="order"
-                                        value={editingOrder.order}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Date */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Date
-                                    </label>
-
-                                    <input
-                                        type="date"
-                                        name="date"
-                                        value={editingOrder.date}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Customer */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Customer
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="customer"
-                                        value={editingOrder.customer}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Email */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Email
-                                    </label>
-
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={editingOrder.email}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Total */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Total ($)
-                                    </label>
-
-                                    <input
-                                        type="number"
-                                        name="total"
-                                        value={editingOrder.total}
-                                        onChange={handleChange}
-                                        min="0"
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Payment */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Payment
-                                    </label>
-
-                                    <select
-                                        name="payment"
-                                        value={editingOrder.payment}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black bg-white"
-                                    >
-                                        <option value="Card">Card</option>
-                                        <option value="PayPal">PayPal</option>
-                                        <option value="Bank transfer">Bank transfer</option>
-                                    </select>
-                                </div>
-
-                                {/* Status */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Status
-                                    </label>
-
-                                    <select
-                                        name="status"
-                                        value={editingOrder.status}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black bg-white"
-                                    >
-                                        <option value="Pending">Pending</option>
-                                        <option value="Processing">Processing</option>
-                                        <option value="Shipped">Shipped</option>
-                                        <option value="Delivered">Delivered</option>
-                                        <option value="Cancelled">Cancelled</option>
-                                    </select>
-                                </div>
-
-                                {/* Shipping Address */}
-                                <div className="col-span-2">
-                                    <label className="block text-sm mb-1.5">
-                                        Shipping address
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        value={editingOrder.address}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Modal Footer */}
-                            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-black">
-                                <button
-                                    type="button"
-                                    onClick={closeModal}
-                                    className="border border-black px-5 py-2 text-sm font-medium hover:bg-gray-100 transition"
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className="border border-black bg-[#c5f36a] px-5 py-2 text-sm font-semibold hover:bg-[#b3e653] transition"
-                                >
-                                    Save order
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
             )}
-        </div>
+
+
+            {/* CONFIRM MODAL */}
+
+            <ConfirmAlertModal
+                isOpen={isConfirmOpen}
+                action={confirmAction?.action}
+                isLoading={processingId !== null}
+                onConfirm={executeJobOfferAction}
+                onCancel={() => {
+                    if (processingId !== null) return;
+
+                    setIsConfirmOpen(false);
+                    setConfirmAction(null);
+                }}
+            />
+
+
+            {/* SUCCESS MODAL */}
+
+            <SuccessAlertModal
+                isOpen={isSuccessOpen}
+                message={successMessage}
+                onClose={() => setIsSuccessOpen(false)}
+            />
+
+        </>
     );
 };
 

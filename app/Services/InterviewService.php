@@ -60,7 +60,7 @@ class InterviewService
 
     /**
      * Returnes interview based on interviewer's user profile ID
-     * 
+     *
      * @param int $interviewerId
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Interview>
      */
@@ -80,7 +80,7 @@ class InterviewService
 
     /**
      * Returns interview based on interviewee's user profile ID
-     * 
+     *
      * @param int $intervieweeId
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Interview>
      */
@@ -99,8 +99,25 @@ class InterviewService
     }
 
     /**
+     * Returns interview based on interviewee's user profile ID
+     *
+     * @param int $intervieweeId
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Interview>
+     */
+    public function getInterviewsByIntervieweeId(int $intervieweeId): Collection
+    {
+        return Interview::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'interviewer:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS,
+        ])
+            ->where('interviewee_profile_id', $intervieweeId)
+            ->get();
+    }
+
+    /**
      * Returns interview based on interview ID
-     * 
+     *
      * @param int $interviewId
      * @param int $userProfileId
      * @throws Exception
@@ -131,7 +148,7 @@ class InterviewService
 
     /**
      * Returns interviews filtered by position ID and interviewee's profile ID
-     * 
+     *
      * @param int $intervieweeId
      * @param int $positionId
      * @param int $currentUserProfileId
@@ -170,7 +187,7 @@ class InterviewService
 
     /**
      * Creates a new interview
-     * 
+     *
      * @param array $data
      * @param int $interviewerId
      * @throws Exception
@@ -210,7 +227,7 @@ class InterviewService
 
     /**
      * Updates an existing interview (excluding status)
-     * 
+     *
      * @param array $data
      * @param int $interviewId
      * @param int $interviewerId
@@ -242,7 +259,7 @@ class InterviewService
 
     /**
      * Marks the interview as complete
-     * 
+     *
      * @param int $interviewId
      * @param int $interviewerId
      * @return Interview
@@ -254,7 +271,7 @@ class InterviewService
 
     /**
      * Cancels the interview
-     * 
+     *
      * @param int $interviewId
      * @param int $interviewerId
      * @return Interview

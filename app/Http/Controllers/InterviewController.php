@@ -19,7 +19,7 @@ class InterviewController extends Controller
 
     /**
      * Handles request to get interviews by status where current user is the interviewer
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -34,7 +34,7 @@ class InterviewController extends Controller
 
     /**
      * Handles request to get interviews by status where current user is the interviewee
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -43,6 +43,20 @@ class InterviewController extends Controller
         $intervieweeId = session('user_profile_id');
         $status = $request->query('status');
         $interviews = $this->interviewService->getInterviewsByStatusAndIntervieweeId($intervieweeId, $status);
+
+        return ApiResponse::success('Success.', $interviews)->toJsonResponse();
+    }
+
+    /**
+     * Handles request to get interviews by status where current user is the interviewee
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getInterviewsByIntervieweeId(Request $request): JsonResponse
+    {
+        $intervieweeId = session('user_profile_id');
+        $interviews = $this->interviewService->getInterviewsByIntervieweeId($intervieweeId);
 
         return ApiResponse::success('Success.', $interviews)->toJsonResponse();
     }
@@ -63,7 +77,7 @@ class InterviewController extends Controller
 
     /**
      * Handles request to get interviews by position ID and interviewee's profile ID
-     * 
+     *
      * @param int $intervieweeId
      * @param int $positionId
      * @return JsonResponse
