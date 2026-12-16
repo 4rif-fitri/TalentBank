@@ -32,6 +32,19 @@ class JobOfferController extends Controller
     }
 
     /**
+     * Handles request to get job offers where current user is the sender
+     *
+     * @return JsonResponse
+     */
+    public function getJobOffersBySenderId(Request $request): JsonResponse
+    {
+        $senderId = session('user_profile_id');
+        $jobOffers = $this->jobOfferService->getJobOffersBySenderId($senderId);
+
+        return ApiResponse::success('Success.', $jobOffers)->toJsonResponse();
+    }
+
+    /**
      * Handles request to get job offers where current user is the receiver
      *
      * @return JsonResponse

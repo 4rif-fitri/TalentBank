@@ -62,6 +62,19 @@ class InvitationController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
+    public function getInvitationsBySenderId(Request $request): JsonResponse
+    {
+        $userProfileId = session('user_profile_id');
+        $invitations = $this->invitationService->getInvitationsBySenderId($userProfileId);
+        return ApiResponse::success('Success.', $invitations)->toJsonResponse();
+    }
+
+    /**
+     * Handles request to get invitations by status and sender's user profile ID
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
     public function getInvitationsByReceiverId(Request $request): JsonResponse
     {
         $userProfileId = session('user_profile_id');

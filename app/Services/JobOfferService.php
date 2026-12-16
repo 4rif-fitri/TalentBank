@@ -97,6 +97,24 @@ class JobOfferService
     }
 
     /**
+     * Retrieves job offers where the given profile is the sender
+     *
+     * @param int $senderId
+     * @param ?string $offerStatus
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, JobOffer>
+     */
+    public function getJobOffersBySenderId(int $senderId): Collection
+    {
+        return JobOffer::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'receiver:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS
+        ])
+            ->where('sender_profile_id', $senderId)
+            ->get();
+    }
+
+    /**
      * Retrieves job offers where the given profile is the receiver
      *
      * @param int $receiverId

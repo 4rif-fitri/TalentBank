@@ -79,6 +79,23 @@ class InterviewService
     }
 
     /**
+     * Returnes interview based on interviewer's user profile ID
+     *
+     * @param int $interviewerId
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Interview>
+     */
+    public function getInterviewsByInterviewerId(int $interviewerId): Collection
+    {
+        return Interview::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'interviewee:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS,
+        ])
+            ->where('interviewer_profile_id', $interviewerId)
+            ->get();
+    }
+
+    /**
      * Returns interview based on interviewee's user profile ID
      *
      * @param int $intervieweeId

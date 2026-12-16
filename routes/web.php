@@ -118,7 +118,11 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-
+Route::get('/bruno/csrf', function (Illuminate\Http\Request $request) {
+    return response()->json([
+        'csrf_token' => $request->session()->token(),
+    ]);
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -228,6 +232,7 @@ Route::middleware(['auth', 'ajax', 'throttle:api'])->prefix('api')->group(functi
 
         Route::middleware('checkRole:Organization Admin,Recruiter')->group(function () {
             Route::get('/getInvitationsByStatusAndSenderId', [InvitationController::class, 'getInvitationsByStatusAndSenderId'])->name('invitations.getInvitationsByStatusAndSenderId');
+            Route::get('/getInvitationsBySenderId', [InvitationController::class, 'getInvitationsBySenderId'])->name('invitations.getInvitationsBySenderId');
             Route::get('/getInvitationsByPositionIdAndReceiverId/{receiverId}/{positionId}', [InvitationController::class, 'getInvitationsByPositionIdAndReceiverId'])
                 ->where(['receiverId' => '[0-9]+', 'positionId' => '[0-9]+'])
                 ->name('invitations.getInvitationsByPositionIdAndReceiverId');
@@ -244,6 +249,7 @@ Route::middleware(['auth', 'ajax', 'throttle:api'])->prefix('api')->group(functi
 
         Route::middleware('checkRole:Organization Admin,Recruiter')->group(function () {
             Route::get('/getInterviewsByStatusAndInterviewerId', [InterviewController::class, 'getInterviewsByStatusAndInterviewerId'])->name('interviews.getInterviewsByStatusAndInterviewerId');
+            Route::get('/getInterviewsByInterviewerId', [InterviewController::class, 'getInterviewsByInterviewerId'])->name('interviews.getInterviewsByInterviewerId');
             Route::get('/getInterviewsByPositionIdAndIntervieweeId/{intervieweeId}/{positionId}', [InterviewController::class, 'getInterviewsByPositionIdAndIntervieweeId'])
                 ->where(['intervieweeId' => '[0-9]+', 'positionId' => '[0-9]+'])
                 ->name('interviews.getInterviewsByPositionIdAndIntervieweeId');
@@ -263,6 +269,7 @@ Route::middleware(['auth', 'ajax', 'throttle:api'])->prefix('api')->group(functi
 
         Route::middleware('checkRole:Organization Admin,Recruiter')->group(function () {
             Route::get('/getJobOffersByStatusAndSenderId', [JobOfferController::class, 'getJobOffersByStatusAndSenderId'])->name('jobOffers.getJobOffersByStatusAndSenderId');
+            Route::get('/getJobOffersBySenderId', [JobOfferController::class, 'getJobOffersBySenderId'])->name('jobOffers.getJobOffersBySenderId');
             Route::get('/getJobOffersByPositionIdAndReceiverId/{receiverId}/{positionId}', [JobOfferController::class, 'getJobOffersByPositionIdAndReceiverId'])
                 ->where(['receiverId' => '[0-9]+', 'positionId' => '[0-9]+'])
                 ->name('interviews.getJobOffersByPositionIdAndReceiverId');

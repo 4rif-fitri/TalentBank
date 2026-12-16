@@ -1,3 +1,4 @@
+
 import {
     createContext,
     useContext,
@@ -9,12 +10,14 @@ import api from "@/shared/appApi.js";
 
 const RecuiterContext = createContext(null);
 
-export function StudentProvider({ children }) {
+export function RecuiterProvider({ children }) {
+
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     const fetchProfile = async () => {
+
         const id = window.appConfig?.id;
 
         if (!id) {
@@ -31,7 +34,10 @@ export function StudentProvider({ children }) {
                 `/api/profile/getProfileDataByProfileId/${id}`
             );
 
-            setProfile(response.data);
+            // Extract Laravel ApiResponse data
+            const data = response.data?.data ?? response.data;
+
+            setProfile(data);
 
         } catch (err) {
             console.error("Fetch profile error:", err);
@@ -61,6 +67,7 @@ export function StudentProvider({ children }) {
 }
 
 export function useRecuiter() {
+
     const context = useContext(RecuiterContext);
 
     if (!context) {

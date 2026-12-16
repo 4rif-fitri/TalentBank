@@ -117,6 +117,25 @@ class InvitationService
     }
 
     /**
+     * Returns invitations filtered by invitation status for sender's user profile
+     *
+     * @param ?string $invitationStatus
+     * @param int $senderId
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Invitation>
+     */
+    public function getInvitationsBySenderId(int $senderId): Collection
+    {
+        return Invitation::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'receiver:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS
+        ])
+            ->where([
+                'sender_profile_id' => $senderId
+            ])->get();
+    }
+
+    /**
      * Returns invitations filtered by invitation status for receiver's user profile
      *
      * @param ?string $invitationStatus
