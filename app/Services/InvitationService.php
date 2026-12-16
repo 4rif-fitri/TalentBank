@@ -60,7 +60,7 @@ class InvitationService
 
     /**
      * Returns an invitation based on invitation ID given
-     * 
+     *
      * @param int $invitationId
      * @param int $userProfileId
      * @throws Exception
@@ -92,7 +92,7 @@ class InvitationService
 
     /**
      * Returns invitations filtered by invitation status for sender's user profile
-     * 
+     *
      * @param ?string $invitationStatus
      * @param int $senderId
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Invitation>
@@ -118,7 +118,7 @@ class InvitationService
 
     /**
      * Returns invitations filtered by invitation status for receiver's user profile
-     * 
+     *
      * @param ?string $invitationStatus
      * @param int $receiverId
      * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Invitation>
@@ -143,8 +143,27 @@ class InvitationService
     }
 
     /**
+     * Returns invitations filtered by invitation status for receiver's user profile
+     *
+     * @param int $receiverId
+     * @return Collection<int, \stdClass>|\Illuminate\Database\Eloquent\Collection<int, Invitation>
+     */
+    public function getInvitationsByReceiverId(int $receiverId): Collection
+    {
+
+        return Invitation::with([
+            'position:' . self::POSITION_RETURN_COLUMNS,
+            'sender:' . self::PROFILE_RETURN_COLUMNS,
+            'position.organization:' . self::ORGANIZATION_RETURN_COLUMNS
+        ])
+            ->where([
+                'receiver_profile_id' => $receiverId
+            ])->get();
+    }
+
+    /**
      * Returns invitations filtered by position ID and receiver's profile ID
-     * 
+     *
      * @param int $receiverId
      * @param int $positionId
      * @param int $currentUserProfileId
@@ -183,7 +202,7 @@ class InvitationService
 
     /**
      * Creates a new invitation
-     * 
+     *
      * @param array $data
      * @param int $senderId
      * @throws Exception
@@ -229,7 +248,7 @@ class InvitationService
 
     /**
      * Updates existing invitation info (excluding status)
-     * 
+     *
      * @param array $data
      * @param int $invitationId
      * @param int $senderId
@@ -261,7 +280,7 @@ class InvitationService
 
     /**
      * Updates invitation status to Accepted
-     * 
+     *
      * @param int $invitationId
      * @param int $receiverId
      * @return Invitation
@@ -273,7 +292,7 @@ class InvitationService
 
     /**
      * Updates invitation status to Rejected
-     * 
+     *
      * @param int $invitationId
      * @param int $receiverId
      * @return Invitation

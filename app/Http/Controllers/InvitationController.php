@@ -17,7 +17,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to get invitation by invitation ID
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */
@@ -30,7 +30,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to get invitations by status and receiver's user profile ID
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -44,7 +44,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to get invitations by status and sender's user profile ID
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -57,8 +57,21 @@ class InvitationController extends Controller
     }
 
     /**
+     * Handles request to get invitations by status and sender's user profile ID
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getInvitationsByReceiverId(Request $request): JsonResponse
+    {
+        $userProfileId = session('user_profile_id');
+        $invitations = $this->invitationService->getInvitationsByReceiverId($userProfileId);
+        return ApiResponse::success('Success.', $invitations)->toJsonResponse();
+    }
+
+    /**
      * Handles request to get invitations by position ID and receiver's profile ID
-     * 
+     *
      * @param int $receiverId
      * @param int $positionId
      * @return JsonResponse
@@ -72,7 +85,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to create new invitation
-     * 
+     *
      * @param Request $request
      * @return JsonResponse
      */
@@ -95,7 +108,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to update existing invitation info (excluding invitation status)
-     * 
+     *
      * @param Request $request
      * @param int $id
      * @return JsonResponse
@@ -116,7 +129,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to accept invitation (change invitation status)
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */
@@ -129,7 +142,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to reject invitation (change invitation status)
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */
@@ -142,7 +155,7 @@ class InvitationController extends Controller
 
     /**
      * Handles request to withdraw invitation (change invitation status)
-     * 
+     *
      * @param int $id
      * @return JsonResponse
      */

@@ -1,529 +1,597 @@
 
-import { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
+import { useStudent } from "@/pages/student/context/StudentContext.jsx";
 import StatCard from "@/components/atoms/StatCard/Index.jsx";
 import TabNavigation from "@/components/molecules/TabNavigation/Index.jsx";
 
-import { Eye, Pencil, Trash2, X } from "lucide-react";
+import {
+    Eye,
+    Mail,
+    XCircle,
+    LoaderCircle,
+} from "lucide-react";
 
-const initialOrders = [
-    {
-        id: 1,
-        order: "ORD-1001",
-        customer: "Northwind Supply",
-        email: "orders@northwind.test",
-        date: "2026-11-30",
-        payment: "Card",
-        total: "1326",
-        status: "Pending",
-        address: "12 Foundry Street, Unit 1, Rotterdam, NL",
-    },
-    {
-        id: 2,
-        order: "ORD-1002",
-        customer: "Rina Kaur",
-        email: "rina@brutalism.test",
-        date: "2026-11-29",
-        payment: "PayPal",
-        total: "640",
-        status: "Processing",
-        address: "Rotterdam, NL",
-    },
-    {
-        id: 3,
-        order: "ORD-1003",
-        customer: "Harbour Logistics",
-        email: "buy@harbour.test",
-        date: "2026-11-28",
-        payment: "Bank transfer",
-        total: "806",
-        status: "Shipped",
-        address: "Amsterdam, NL",
-    },
-    {
-        id: 4,
-        order: "ORD-1004",
-        customer: "Jonas Tiller",
-        email: "jonas@brutalism.test",
-        date: "2026-11-27",
-        payment: "Card",
-        total: "536",
-        status: "Delivered",
-        address: "Utrecht, NL",
-    },
-    {
-        id: 5,
-        order: "ORD-1005",
-        customer: "Quarry Media",
-        email: "hello@quarry.test",
-        date: "2026-11-26",
-        payment: "PayPal",
-        total: "476",
-        status: "Delivered",
-        address: "Den Haag, NL",
-    },
-    {
-        id: 6,
-        order: "ORD-1006",
-        customer: "Mila Novak",
-        email: "mila@brutalism.test",
-        date: "2026-11-25",
-        payment: "Bank transfer",
-        total: "444",
-        status: "Cancelled",
-        address: "Leiden, NL",
-    },
-    {
-        id: 7,
-        order: "ORD-1007",
-        customer: "Lanternfish Co",
-        email: "team@lanternfish.test",
-        date: "2026-11-24",
-        payment: "Card",
-        total: "796",
-        status: "Pending",
-        address: "Delft, NL",
-    },
-    {
-        id: 8,
-        order: "ORD-1008",
-        customer: "Omar Haddad",
-        email: "omar@brutalism.test",
-        date: "2026-11-23",
-        payment: "PayPal",
-        total: "416",
-        status: "Processing",
-        address: "Eindhoven, NL",
-    },
-];
+import api from "@/shared/appApi.js";
+import InvitationDetail from "@/components/modals/Invitation/Detail.jsx";
 
 const Invitations = () => {
-    const [activeTab, setActiveTab] = useState("Pending");
-    const [orders, setOrders] = useState(initialOrders);
-    const [selectedRows, setSelectedRows] = useState([]);
+    const [activeTab, setActiveTab] = useState("All");
 
-    // Modal state
+    const [allInvitations, setAllInvitations] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingOrder, setEditingOrder] = useState(null);
+    const [selectedInvitation, setSelectedInvitation] = useState(null);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+
+    const [processingId, setProcessingId] = useState(null);
+
+    const { profile, loading } = useStudent();
+
+    // ==========================================
+    // TABS
+    // ==========================================
 
     const tabs = [
+        { id: "All", label: "All" },
         { id: "Pending", label: "Pending" },
-        { id: "Accept", label: "Accept" },
-        { id: "Reject", label: "Reject" },
+        { id: "Accepted", label: "Accepted" },
+        { id: "Rejected", label: "Rejected" },
+        { id: "Withdrawn", label: "Withdrawn" },
+        { id: "Expired", label: "Expired" },
     ];
 
-    // Filter table
-    const filteredOrders = orders.filter((item) => {
-        if (activeTab === "Pending") {
-            return ["Pending", "Processing"].includes(item.status);
-        }
+    // ==========================================
+    // HELPER: EXTRACT API DATA
+    // ==========================================
 
-        if (activeTab === "Accept") {
-            return ["Shipped", "Delivered"].includes(item.status);
-        }
+    const extractResponseData = (responseData) => {
+        return responseData?.data ?? responseData;
+    };
 
-        if (activeTab === "Reject") {
-            return item.status === "Cancelled";
-        }
+    // ==========================================
+    // HELPER: NORMALIZE STATUS
+    // Support both Accept/Accepted and Reject/Rejected
+    // ==========================================
 
-        return true;
-    });
+    const normalizeStatus = (status) => {
+        const normalized = String(status ?? "").trim().toLowerCase();
 
-    // Status badge
-    const getStatusClass = (status) => {
-        const styles = {
-            Pending: "bg-amber-300 border-amber-500",
-            Processing: "bg-yellow-300 border-yellow-500",
-            Shipped: "bg-sky-300 border-sky-500",
-            Delivered: "bg-green-300 border-green-500",
-            Cancelled: "bg-red-300 border-red-500",
+        const statusMapping = {
+            pending: "Pending",
+            accept: "Accepted",
+            accepted: "Accepted",
+            reject: "Rejected",
+            rejected: "Rejected",
+            withdrawn: "Withdrawn",
+            expired: "Expired",
         };
 
-        return styles[status] ?? "bg-gray-300 border-gray-500";
+        return statusMapping[normalized] ?? status;
     };
 
-    // Open edit modal
-    const handleEdit = (order) => {
-        setEditingOrder({ ...order });
+    // ==========================================
+    // GET ALL INVITATIONS
+    // ==========================================
+
+    const getInvitationsByReceiverId = async () => {
+        setIsLoading(true);
+
+        try {
+            const response = await api.get(
+                "/api/invitations/getInvitationsByReceiverId"
+            );
+
+            const data = extractResponseData(response.data);
+
+            setAllInvitations(Array.isArray(data) ? data : []);
+
+            console.log("All Invitations:", data);
+
+        } catch (error) {
+            console.error("Get All Invitations Error:", error);
+            console.error("Error Response:", error.response?.data);
+
+            setAllInvitations([]);
+
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // ==========================================
+    // USE EFFECT
+    // ==========================================
+
+    useEffect(() => {
+        if (loading) return;
+
+        if (!profile?.id) {
+            setAllInvitations([]);
+            setIsLoading(false);
+            return;
+        }
+
+        getInvitationsByReceiverId();
+
+    }, [profile?.id, loading]);
+
+    // ==========================================
+    // FILTER INVITATIONS BY TAB (FRONTEND)
+    // ==========================================
+
+    const filteredInvitations = useMemo(() => {
+        if (activeTab === "All") {
+            return allInvitations;
+        }
+
+        return allInvitations.filter(
+            (item) => normalizeStatus(item.invitation_status) === activeTab
+        );
+
+    }, [allInvitations, activeTab]);
+
+    // ==========================================
+    // STATISTICS
+    // ==========================================
+
+    const pendingCount = allInvitations.filter(
+        (item) => normalizeStatus(item.invitation_status) === "Pending"
+    ).length;
+
+    const acceptedCount = allInvitations.filter(
+        (item) => normalizeStatus(item.invitation_status) === "Accepted"
+    ).length;
+
+    const rejectedCount = allInvitations.filter(
+        (item) => normalizeStatus(item.invitation_status) === "Rejected"
+    ).length;
+
+    const withdrawnCount = allInvitations.filter(
+        (item) => normalizeStatus(item.invitation_status) === "Withdrawn"
+    ).length;
+
+    // ==========================================
+    // ACCEPT / REJECT INVITATION
+    // ==========================================
+
+    const handleInvitationAction = async (id, action) => {
+        const actionName = action === "accept" ? "Accept" : "Reject";
+
+        try {
+            setProcessingId(id);
+
+            const response = await api.put(
+                `/api/invitations/${action}Invitation/${id}`
+            );
+
+            console.log(
+                `${actionName} Invitation Response:`,
+                response.data
+            );
+
+            // Keep the API/database status values
+            const updatedStatus = action === "accept" ? "Accept" : "Reject";
+
+            // Update all invitations
+            setAllInvitations((prev) =>
+                prev.map((item) =>
+                    item.id === id
+                        ? {
+                            ...item,
+                            invitation_status: updatedStatus,
+                        }
+                        : item
+                )
+            );
+
+            // Update selected invitation in modal
+            setSelectedInvitation((prev) => {
+                if (!prev || prev.id !== id) return prev;
+
+                return {
+                    ...prev,
+                    invitation_status: updatedStatus,
+                };
+            });
+
+        } catch (error) {
+            console.error(
+                `${actionName} Invitation Error:`,
+                error
+            );
+
+            console.error(
+                "Error Response:",
+                error.response?.data
+            );
+
+            alert(
+                error.response?.data?.message ||
+                `Failed to ${actionName.toLowerCase()} invitation.`
+            );
+
+        } finally {
+            setProcessingId(null);
+        }
+    };
+
+    // ==========================================
+    // GET INVITATION BY ID
+    // ==========================================
+
+    const handleView = async (item) => {
+        console.log("VIEW BUTTON CLICKED:", item);
+
         setIsModalOpen(true);
+        setSelectedInvitation(item);
+        setIsLoadingDetails(true);
+
+        try {
+            const response = await api.get(
+                `/api/invitations/getInvitationById/${item.id}`
+            );
+
+            const data = extractResponseData(response.data);
+
+            if (data && !Array.isArray(data)) {
+                setSelectedInvitation(data);
+            }
+
+            console.log("Invitation Details:", data);
+
+        } catch (error) {
+            console.error("Get Invitation Details Error:", error);
+            console.error("Error Response:", error.response?.data);
+
+        } finally {
+            setIsLoadingDetails(false);
+        }
     };
 
-    // Close modal
+    // ==========================================
+    // CLOSE MODAL
+    // ==========================================
+
     const closeModal = () => {
         setIsModalOpen(false);
-        setEditingOrder(null);
+        setSelectedInvitation(null);
+        setIsLoadingDetails(false);
     };
 
-    // Update form state
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+    // ==========================================
+    // STATUS STYLE
+    // ==========================================
 
-        setEditingOrder((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
+    const getStatusClass = (status) => {
+        const normalizedStatus = normalizeStatus(status);
+
+        const styles = {
+            Pending: "bg-amber-300 border-amber-500 text-amber-900",
+            Accepted: "bg-green-300 border-green-500 text-green-900",
+            Rejected: "bg-red-300 border-red-500 text-red-900",
+            Withdrawn: "bg-gray-300 border-gray-500 text-gray-700",
+            Expired: "bg-gray-300 border-gray-500 text-gray-700",
+        };
+
+        return styles[normalizedStatus] ?? "bg-gray-300 border-gray-500";
     };
 
-    // Save edited order
-    const handleSave = (e) => {
-        e.preventDefault();
+    // ==========================================
+    // STATUS LABEL
+    // ==========================================
 
-        setOrders((previous) =>
-            previous.map((order) =>
-                order.id === editingOrder.id
-                    ? { ...editingOrder }
-                    : order
-            )
-        );
-
-        closeModal();
+    const getStatusLabel = (status) => {
+        return normalizeStatus(status) ?? "-";
     };
 
-    // Delete order
-    const handleDelete = (order) => {
-        const confirmed = window.confirm(
-            `Are you sure you want to delete ${order.order}?`
-        );
+    // ==========================================
+    // FORMAT DATE
+    // ==========================================
 
-        if (!confirmed) return;
+    const formatDate = (date) => {
+        if (!date) return "-";
 
-        setOrders((previous) =>
-            previous.filter((item) => item.id !== order.id)
-        );
-
-        setSelectedRows((previous) =>
-            previous.filter((id) => id !== order.id)
-        );
+        return new Date(date).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        });
     };
 
-    const handleView = (order) => {
-        console.log("View order:", order);
-    };
+    // ==========================================
+    // RENDER
+    // ==========================================
 
     return (
         <div className="space-y-8">
 
-            {/* Page Header */}
+            {/* PAGE HEADER */}
+
             <section>
                 <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
                     Invitations
                 </h1>
 
-                {/* Statistics */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mt-5">
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
+                <p className="text-sm text-gray-500 mt-2">
+                    Manage your job invitations from organizations.
+                </p>
+
+                {/* STATISTICS */}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mt-5">
+
+                    <StatCard
+                        title="Pending Invitations"
+                        value={pendingCount}
+                    />
+
+                    <StatCard
+                        title="Accepted Invitations"
+                        value={acceptedCount}
+                    />
+
+                    <StatCard
+                        title="Rejected Invitations"
+                        value={rejectedCount}
+                    />
+
+                    <StatCard
+                        title="Withdrawn Invitations"
+                        value={withdrawnCount}
+                    />
+
                 </div>
 
-                {/* Table Section */}
+                {/* TABLE SECTION */}
+
                 <section className="border border-black bg-white brutal-shadow mt-5">
+
+                    {/* TABS */}
 
                     <TabNavigation
                         tabs={tabs}
                         activeTab={activeTab}
-                        setActiveTab={(tab) => {
-                            setActiveTab(tab);
-                            setSelectedRows([]);
-                        }}
+                        setActiveTab={setActiveTab}
                     />
 
+                    {/* TABLE */}
+
                     <div className="w-full overflow-x-auto px-4 pb-4">
+
                         <table className="w-full min-w-[900px] border-collapse text-sm">
 
                             <thead>
                             <tr className="border-b border-black text-left text-gray-500 uppercase text-xs">
-                                <th className="py-4 px-3">Order</th>
-                                <th className="py-4 px-3">Customer</th>
-                                <th className="py-4 px-3">Date</th>
-                                <th className="py-4 px-3">Payment</th>
-                                <th className="py-4 px-3">Total</th>
-                                <th className="py-4 px-3">Status</th>
-                                <th className="py-4 px-3 text-right">Actions</th>
+
+                                <th className="py-4 px-3">
+                                    Sender
+                                </th>
+
+                                <th className="py-4 px-3">
+                                    Position
+                                </th>
+
+                                <th className="py-4 px-3">
+                                    Organization
+                                </th>
+
+                                <th className="py-4 px-3">
+                                    Invitation Date
+                                </th>
+
+                                <th className="py-4 px-3">
+                                    Expires At
+                                </th>
+
+                                <th className="py-4 px-3">
+                                    Status
+                                </th>
+
+                                <th className="py-4 px-3 text-right">
+                                    Actions
+                                </th>
+
                             </tr>
                             </thead>
 
                             <tbody>
-                            {filteredOrders.map((item) => (
-                                <tr
-                                    key={item.id}
-                                    className="border-b border-black last:border-b-0 hover:bg-gray-50"
-                                >
 
-                                    <td className="py-3 px-3">
-                                            <span className="font-bold text-xs">
-                                                {item.order}
-                                            </span>
-                                    </td>
+                            {isLoading ? (
 
-                                    <td className="py-3 px-3">
-                                        <div className="font-semibold text-gray-900">
-                                            {item.customer}
-                                        </div>
-                                        <div className="text-xs text-gray-500">
-                                            {item.email}
-                                        </div>
-                                    </td>
-
-                                    <td className="py-3 px-3 whitespace-nowrap">
-                                        {new Date(item.date + "T00:00:00").toLocaleDateString(
-                                            "en-US",
-                                            {
-                                                month: "short",
-                                                day: "numeric",
-                                                year: "numeric",
-                                            }
-                                        )}
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                        {item.payment}
-                                    </td>
-
-                                    <td className="py-3 px-3 font-medium">
-                                        ${Number(item.total).toLocaleString("en-US")}
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                            <span
-                                                className={`inline-block border px-2 py-1 text-[11px] font-semibold rounded-sm ${getStatusClass(item.status)}`}
-                                            >
-                                                {item.status}
-                                            </span>
-                                    </td>
-
-                                    <td className="py-3 px-3">
-                                        <div className="flex justify-end items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleView(item)}
-                                                title="View"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
-                                            >
-                                                <Eye size={15} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleEdit(item)}
-                                                title="Edit"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
-                                            >
-                                                <Pencil size={15} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDelete(item)}
-                                                title="Delete"
-                                                className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white hover:border-red-500 transition"
-                                            >
-                                                <Trash2 size={15} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-
-                            {filteredOrders.length === 0 && (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-10 text-gray-500">
-                                        No records found.
+                                    <td
+                                        colSpan="7"
+                                        className="text-center py-10 text-gray-500"
+                                    >
+                                        <div className="flex items-center justify-center gap-2">
+                                            <LoaderCircle
+                                                size={18}
+                                                className="animate-spin"
+                                            />
+                                            Loading invitations...
+                                        </div>
                                     </td>
                                 </tr>
+
+                            ) : filteredInvitations.length > 0 ? (
+
+                                filteredInvitations.map((item) => (
+
+                                    <tr
+                                        key={item.id}
+                                        className="border-b border-black last:border-b-0 hover:bg-gray-50"
+                                    >
+
+                                        {/* SENDER */}
+
+                                        <td className="py-3 px-3">
+                                            <div>
+                                                <p className="font-semibold text-gray-900">
+                                                    {item.sender?.name ?? "Unknown"}
+                                                </p>
+
+                                                <p className="text-xs text-gray-500">
+                                                    {item.sender?.headline ?? "-"}
+                                                </p>
+                                            </div>
+                                        </td>
+
+                                        {/* POSITION */}
+
+                                        <td className="py-3 px-3">
+                                                <span className="font-medium">
+                                                    {item.position?.position_title ?? "-"}
+                                                </span>
+                                        </td>
+
+                                        {/* ORGANIZATION */}
+
+                                        <td className="py-3 px-3">
+                                                <span className="font-medium">
+                                                    {item.position?.organization?.company_name ?? "-"}
+                                                </span>
+                                        </td>
+
+                                        {/* INVITATION DATE */}
+
+                                        <td className="py-3 px-3 whitespace-nowrap">
+                                            {formatDate(item.created_at)}
+                                        </td>
+
+                                        {/* EXPIRATION DATE */}
+
+                                        <td className="py-3 px-3 whitespace-nowrap">
+                                            {formatDate(item.expires_at)}
+                                        </td>
+
+                                        {/* STATUS */}
+
+                                        <td className="py-3 px-3">
+                                                <span
+                                                    className={`inline-block border px-2 py-1 text-[11px] font-semibold rounded-sm ${getStatusClass(
+                                                        item.invitation_status
+                                                    )}`}
+                                                >
+                                                    {getStatusLabel(item.invitation_status)}
+                                                </span>
+                                        </td>
+
+                                        {/* ACTIONS */}
+
+                                        <td className="py-3 px-3">
+                                            <div className="flex justify-end items-center gap-1.5">
+
+                                                {/* VIEW */}
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleView(item)}
+                                                    title="View invitation"
+                                                    className="w-8 h-8 border border-black rounded-full flex items-center justify-center hover:bg-black hover:text-white transition"
+                                                >
+                                                    <Eye size={15} />
+                                                </button>
+
+                                                {/* ACCEPT & REJECT */}
+
+                                                {normalizeStatus(item.invitation_status) === "Pending" && (
+                                                    <>
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={processingId === item.id}
+                                                            onClick={() =>
+                                                                handleInvitationAction(
+                                                                    item.id,
+                                                                    "accept"
+                                                                )
+                                                            }
+                                                            title="Accept invitation"
+                                                            className="w-8 h-8 border border-green-600 text-green-700 rounded-full flex items-center justify-center hover:bg-green-600 hover:text-white transition disabled:opacity-50"
+                                                        >
+                                                            {processingId === item.id ? (
+                                                                <LoaderCircle
+                                                                    size={15}
+                                                                    className="animate-spin"
+                                                                />
+                                                            ) : (
+                                                                <Check size={15} />
+                                                            )}
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={processingId === item.id}
+                                                            onClick={() =>
+                                                                handleInvitationAction(
+                                                                    item.id,
+                                                                    "reject"
+                                                                )
+                                                            }
+                                                            title="Reject invitation"
+                                                            className="w-8 h-8 border border-red-600 text-red-700 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition disabled:opacity-50"
+                                                        >
+                                                            <XCircle size={15} />
+                                                        </button>
+
+                                                    </>
+                                                )}
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+
+                                ))
+
+                            ) : (
+
+                                <tr>
+                                    <td
+                                        colSpan="7"
+                                        className="text-center py-12"
+                                    >
+                                        <div className="flex flex-col items-center gap-2">
+
+                                            <Mail
+                                                size={32}
+                                                className="text-gray-400"
+                                            />
+
+                                            <p className="font-semibold text-gray-700">
+                                                No invitations found
+                                            </p>
+
+                                            <p className="text-xs text-gray-500">
+                                                You don't have any {activeTab.toLowerCase()} invitations.
+                                            </p>
+
+                                        </div>
+                                    </td>
+                                </tr>
+
                             )}
+
                             </tbody>
+
                         </table>
+
                     </div>
                 </section>
             </section>
 
-            {/* EDIT ORDER MODAL */}
-            {isModalOpen && editingOrder && (
-                <div
-                    className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4"
-                    onMouseDown={(e) => {
-                        if (e.target === e.currentTarget) closeModal();
-                    }}
-                >
-                    <div className="w-full max-w-[460px] bg-white border border-black shadow-[6px_6px_0_#000]">
+                <InvitationDetail
+                    closeModal={closeModal}
+                    isLoadingDetails={isLoadingDetails}
+                    selectedInvitation={selectedInvitation}
+                    getStatusLabel={getStatusLabel}
+                    getStatusClass={getStatusClass}
+                    processingId={processingId}
+                    handleInvitationAction={handleInvitationAction}
+                />
 
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-black">
-                            <h2 className="text-base font-bold text-black">
-                                Edit order
-                            </h2>
-
-                            <button
-                                type="button"
-                                onClick={closeModal}
-                                className="w-8 h-8 rounded-full border border-black flex items-center justify-center hover:bg-black hover:text-white transition"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        {/* Modal Form */}
-                        <form onSubmit={handleSave}>
-
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-5">
-
-                                {/* Order Number */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Order number
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="order"
-                                        value={editingOrder.order}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Date */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Date
-                                    </label>
-
-                                    <input
-                                        type="date"
-                                        name="date"
-                                        value={editingOrder.date}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Customer */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Customer
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="customer"
-                                        value={editingOrder.customer}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Email */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Email
-                                    </label>
-
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={editingOrder.email}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Total */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Total ($)
-                                    </label>
-
-                                    <input
-                                        type="number"
-                                        name="total"
-                                        value={editingOrder.total}
-                                        onChange={handleChange}
-                                        min="0"
-                                        required
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-
-                                {/* Payment */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Payment
-                                    </label>
-
-                                    <select
-                                        name="payment"
-                                        value={editingOrder.payment}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black bg-white"
-                                    >
-                                        <option value="Card">Card</option>
-                                        <option value="PayPal">PayPal</option>
-                                        <option value="Bank transfer">Bank transfer</option>
-                                    </select>
-                                </div>
-
-                                {/* Status */}
-                                <div>
-                                    <label className="block text-sm mb-1.5">
-                                        Status
-                                    </label>
-
-                                    <select
-                                        name="status"
-                                        value={editingOrder.status}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black bg-white"
-                                    >
-                                        <option value="Pending">Pending</option>
-                                        <option value="Processing">Processing</option>
-                                        <option value="Shipped">Shipped</option>
-                                        <option value="Delivered">Delivered</option>
-                                        <option value="Cancelled">Cancelled</option>
-                                    </select>
-                                </div>
-
-                                {/* Shipping Address */}
-                                <div className="col-span-2">
-                                    <label className="block text-sm mb-1.5">
-                                        Shipping address
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        value={editingOrder.address}
-                                        onChange={handleChange}
-                                        className="w-full h-[39px] border border-black px-3 text-sm outline-none focus:ring-1 focus:ring-black"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Modal Footer */}
-                            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-black">
-                                <button
-                                    type="button"
-                                    onClick={closeModal}
-                                    className="border border-black px-5 py-2 text-sm font-medium hover:bg-gray-100 transition"
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className="border border-black bg-[#c5f36a] px-5 py-2 text-sm font-semibold hover:bg-[#b3e653] transition"
-                                >
-                                    Save order
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };
