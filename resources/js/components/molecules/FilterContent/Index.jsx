@@ -1,11 +1,31 @@
+
 import SearchableSelect from "@/components/atoms/SearchableSelect/SearchableSelect.jsx";
-import {NormalButton, RedButton} from "@/components/atoms/Button/index.jsx";
+import {
+    NormalButton,
+    RedButton
+} from "@/components/atoms/Button/index.jsx";
 
 const FilterContent = ({
-    handleChange, universityOptions, setCurrentPage,
-    skillOptions, qualificationOptions, handleReset,
-    setShowFilters, filters, languageOptions
+                           handleChange,
+                           universityOptions,
+                           skillOptions,
+                           qualificationOptions,
+                           languageOptions,
+                           handleReset,
+                           handleFilter,
+                           filters,
+                           setFilters,
+                           setCurrentPage,
                        }) => {
+
+    const handleSelectChange = (name, value) => {
+        setFilters((prev) => ({
+            ...prev,
+            [name]: value || [],
+        }));
+
+        setCurrentPage(1);
+    };
 
     return (
         <>
@@ -30,44 +50,29 @@ const FilterContent = ({
                     label="University"
                     options={universityOptions}
                     value={filters.university}
-                    onChange={(value) => {
-                        setFilters((prev) => ({
-                            ...prev,
-                            university: value,
-                        }));
-                        setCurrentPage(1);
-                    }}
+                    onChange={(value) =>
+                        handleSelectChange("university", value)
+                    }
+                    isMulti
                 />
-
-                {/* SKILL */}
 
                 <SearchableSelect
                     label="Skill"
                     options={skillOptions}
                     value={filters.skill}
-                    onChange={(value) => {
-                        setFilters((prev) => ({
-                            ...prev,
-                            skill: value || [],
-                        }));
-                        setCurrentPage(1);
-                    }}
+                    onChange={(value) =>
+                        handleSelectChange("skill", value)
+                    }
                     isMulti
                 />
-
-                {/* LANGUAGE */}
 
                 <SearchableSelect
                     label="Language"
                     options={languageOptions}
                     value={filters.language}
-                    onChange={(value) => {
-                        setFilters((prev) => ({
-                            ...prev,
-                            language: value || [],
-                        }));
-                        setCurrentPage(1);
-                    }}
+                    onChange={(value) =>
+                        handleSelectChange("language", value)
+                    }
                     isMulti
                 />
 
@@ -75,39 +80,29 @@ const FilterContent = ({
                     label="Qualifications"
                     options={qualificationOptions}
                     value={filters.qualifications}
-                    onChange={(value) => {
-                        setFilters((prev) => ({
-                            ...prev,
-                            qualifications: value || [],
-                        }));
-                        setCurrentPage(1);
-                    }}
+                    onChange={(value) =>
+                        handleSelectChange("qualifications", value)
+                    }
                     isMulti
                 />
 
             </div>
 
-            {/* BUTTONS */}
-
             <div className="mt-10 space-y-3">
 
                 <NormalButton
                     onClick={handleReset}
-                    text={"Reset"}
+                    text="Reset"
                 />
 
                 <RedButton
-                    text={"Filter"}
-                    onClick={
-                        () => {
-                            setCurrentPage(1);
-                            setShowFilters(false);
-                        }
-                    }
+                    onClick={handleFilter}
+                    text="Filter"
                 />
 
             </div>
         </>
-    )
-}
-export default FilterContent
+    );
+};
+
+export default FilterContent;
