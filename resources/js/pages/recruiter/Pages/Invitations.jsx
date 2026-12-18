@@ -123,7 +123,7 @@ const getCsrfToken = () =>
 const RecruiterInvitations = () => {
     const { profile, loading: profileLoading } = useRecuiter();
 
-    const [activeTab, setActiveTab] = useState("Pending");
+    const [activeTab, setActiveTab] = useState("All");
     const [allInvitations, setAllInvitations] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [pageError, setPageError] = useState("");
@@ -166,47 +166,26 @@ const RecruiterInvitations = () => {
         setPageError("");
 
         try {
-            // The service validates a status value, so "All" is assembled
-            // from the supported status-specific endpoint calls.
-            const results = await Promise.allSettled(
-                API_STATUSES.map((status) =>
-                    getInvitationsByStatusAndSenderId(status)
-                )
+            const response = await api.get(
+                "/api/invitations/getInvitationsBySenderId"
             );
 
-            const successfulLists = results
-                .filter((result) => result.status === "fulfilled")
-                .map((result) => result.value);
+            const invitations = extractList(response);
 
-            const failedStatuses = results
-                .map((result, index) => result.status === "rejected" ? API_STATUSES[index] : null)
-                .filter(Boolean);
+            const sortedInvitations = invitations.sort(
+                (a, b) =>
+                    new Date(b.created_at || 0) -
+                    new Date(a.created_at || 0)
+            );
 
-            const unique = new Map();
-            successfulLists.flat().forEach((invitation) => {
-                if (invitation?.id != null) {
-                    unique.set(invitation.id, invitation);
-                }
-            });
+            setAllInvitations(sortedInvitations);
 
-            const data = Array.from(unique.values()).sort((a, b) => {
-                return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-            });
-
-            setAllInvitations(data);
-
-            if (failedStatuses.length > 0) {
-                console.warn("Some invitation status requests failed:", failedStatuses);
-            }
-
-            if (successfulLists.length === 0) {
-                throw new Error("Unable to retrieve invitations for any status.");
-            }
         } catch (error) {
             console.error("Get Recruiter Invitations Error:", error);
-            console.error("API response:", error?.response?.data);
+
             setAllInvitations([]);
             setPageError(getErrorMessage(error));
+
         } finally {
             setIsLoading(false);
         }

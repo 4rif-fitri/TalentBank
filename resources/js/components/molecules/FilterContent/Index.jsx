@@ -1,16 +1,12 @@
 
 import SearchableSelect from "@/components/atoms/SearchableSelect/SearchableSelect.jsx";
-import {
-    NormalButton,
-    RedButton
-} from "@/components/atoms/Button/index.jsx";
 
 const FilterContent = ({
                            handleChange,
-                           universityOptions,
-                           skillOptions,
-                           qualificationOptions,
-                           languageOptions,
+                           universityOptions = [],
+                           skillOptions = [],
+                           qualificationOptions = [],
+                           languageOptions = [],
                            handleReset,
                            handleFilter,
                            filters,
@@ -31,6 +27,7 @@ const FilterContent = ({
         <>
             <div className="space-y-5">
 
+                {/* NAME */}
                 <div>
                     <label className="block text-sm font-bold text-gray-600 mb-2">
                         Name
@@ -46,6 +43,7 @@ const FilterContent = ({
                     />
                 </div>
 
+                {/* UNIVERSITY */}
                 <SearchableSelect
                     label="University"
                     options={universityOptions}
@@ -56,6 +54,7 @@ const FilterContent = ({
                     isMulti
                 />
 
+                {/* SKILL */}
                 <SearchableSelect
                     label="Skill"
                     options={skillOptions}
@@ -66,6 +65,7 @@ const FilterContent = ({
                     isMulti
                 />
 
+                {/* LANGUAGE */}
                 <SearchableSelect
                     label="Language"
                     options={languageOptions}
@@ -76,6 +76,7 @@ const FilterContent = ({
                     isMulti
                 />
 
+                {/* QUALIFICATIONS */}
                 <SearchableSelect
                     label="Qualifications"
                     options={qualificationOptions}
@@ -88,17 +89,24 @@ const FilterContent = ({
 
             </div>
 
+            {/* BUTTONS */}
             <div className="mt-10 space-y-3">
 
-                <NormalButton
+                <button
+                    type="button"
                     onClick={handleReset}
-                    text="Reset"
-                />
+                    className="w-full border-2 border-[#101B2D] bg-white py-3 font-bold shadow-[2px_2px_0px_#000]"
+                >
+                    Reset
+                </button>
 
-                <RedButton
+                <button
+                    type="button"
                     onClick={handleFilter}
-                    text="Filter"
-                />
+                    className="w-full border-2 border-[#101B2D] bg-[#c5f36a] py-3 font-bold shadow-[2px_2px_0px_#000]"
+                >
+                    Filter
+                </button>
 
             </div>
         </>

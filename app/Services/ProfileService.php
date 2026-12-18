@@ -35,7 +35,7 @@ class ProfileService
 
     /**
      * Get profile data of profile by profile ID.
-     * 
+     *
      * @param   int $userProfileId
      * @param   array $currentUserRoles
      * @param   int $currentUserProfileId
@@ -80,7 +80,7 @@ class ProfileService
 
     /**
      * Returns all student and alumni user profiles with search functionality
-     * 
+     *
      * @param array $searchParams
      * @param int $userProfileId
      * @param bool $returnLiked
@@ -116,6 +116,11 @@ class ProfileService
                     $query->whereHas('userLanguages', function ($query) use ($searchParams) {
                         $query->whereIn('language_id', $searchParams['languages']);
                     });
+                })
+                    ->when(!empty($searchParams['qualifications']), function ($query) use ($searchParams) {
+                        $query->whereHas('education.programme.qualification', function ($query) use ($searchParams) {
+                            $query->whereIn('id', $searchParams['qualifications']);
+                        });
                 })
                     ->when(!empty($searchParams['programmes']), function ($query) use ($searchParams) {
                     $query->whereHas('education', function ($query) use ($searchParams) {
@@ -206,7 +211,7 @@ class ProfileService
 
     /**
      * Update about field for user profile
-     * 
+     *
      * @param string $about
      * @param int $profileId
      * @throws Exception
@@ -227,7 +232,7 @@ class ProfileService
 
     /**
      * Upload profile image for user profile
-     * 
+     *
      * @param UploadedFile $profileImage
      * @param int $profileId
      * @return UserProfile
@@ -239,7 +244,7 @@ class ProfileService
 
     /**
      * Upload cover image for user profile
-     * 
+     *
      * @param UploadedFile $coverImage
      * @param int $profileId
      * @return UserProfile
@@ -268,7 +273,7 @@ class ProfileService
 
     /**
      * Like or unlike a profile
-     * 
+     *
      * @param int $likerProfileId
      * @param int $likedProfileId
      * @throws Exception

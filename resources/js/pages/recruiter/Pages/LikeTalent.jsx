@@ -1038,7 +1038,6 @@ export default function LikeTalent() {
 
                         </div>
 
-                        {/* ERROR MESSAGE */}
                         {shortlistError && (
 
                             <p className="text-sm text-red-600 font-semibold mb-4">
@@ -1090,10 +1089,6 @@ export default function LikeTalent() {
 
             )}
 
-            {/* ================================== */}
-            {/* CONFIRM ALERT */}
-            {/* ================================== */}
-
             <ConfirmAlertModal
                 isOpen={showConfirmAlert}
                 action={confirmAction}
@@ -1101,10 +1096,6 @@ export default function LikeTalent() {
                 onConfirm={handleConfirmSaveShortlist}
                 onCancel={closeConfirmAlert}
             />
-
-            {/* ================================== */}
-            {/* SUCCESS ALERT */}
-            {/* ================================== */}
 
             <SuccessAlertModal
                 isOpen={showSuccessAlert}

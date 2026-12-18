@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-
 import api from "@/shared/appApi.js";
 
 import ProfileCard from "@/components/molecules/ProfileCard/Index.jsx";
@@ -16,20 +15,12 @@ const API = {
     languages: "/api/languages/",
     skills: "/api/skills/",
     qualifications: "/api/programmes/getAllQualifications",
-
     talents: "/api/profile/getAllStudentUserProfiles",
-
-    profile: (id) =>
-        `/api/profile/getProfileDataByProfileId/${id}`,
-
-    positions: (id) =>
-        `/api/positions/org/${id}`,
-
+    profile: (id) => `/api/profile/getProfileDataByProfileId/${id}`,
+    positions: (id) => `/api/positions/org/${id}`,
     shortlistedPositions: (profileId, orgId) =>
         `/api/shortlists/getShortlistedPositionIds/${profileId}/org/${orgId}`,
-
     storeShortlist: "/api/shortlists/store",
-
     toggleLike: "/api/profile/toggleLike",
 };
 
@@ -42,17 +33,12 @@ const initialFilters = {
 };
 
 // HELPERS
-const getResponseData = (response) => {
-    return response?.data?.data ?? response?.data ?? [];
-};
+const getResponseData = (response) =>
+    response?.data?.data ?? response?.data ?? {};
 
 const getArrayData = (data) => {
     if (Array.isArray(data)) return data;
-
-    if (Array.isArray(data?.data)) {
-        return data.data;
-    }
-
+    if (Array.isArray(data?.data)) return data.data;
     return [];
 };
 
@@ -81,7 +67,7 @@ const getLabels = (items, keys) => {
         .filter(Boolean);
 };
 
-// NORMALIZE TALENT DATA
+// NORMALIZE TALENT
 const normalizeTalent = (student) => {
     const profile = student.user_profile ?? student.profile ?? {};
     const user = student.user ?? profile.user ?? {};
@@ -100,7 +86,6 @@ const normalizeTalent = (student) => {
 
     return {
         ...student,
-
         id: profileId,
         user_profile_id: profileId,
 
@@ -140,23 +125,18 @@ const normalizeTalent = (student) => {
 };
 
 // ORGANIZATION HELPERS
-const getOrganizationId = (org) => {
-    return org?.organization?.id ?? org?.organization_id;
-};
+const getOrganizationId = (org) =>
+    org?.organization?.id ?? org?.organization_id;
 
-const getOrganizationName = (org) => {
-    return (
-        org?.organization?.company_name ??
-        org?.company_name ??
-        org?.organization?.name ??
-        "Organization"
-    );
-};
+const getOrganizationName = (org) =>
+    org?.organization?.company_name ??
+    org?.company_name ??
+    org?.organization?.name ??
+    "Organization";
 
-export default function Talent() {
-    // FILTER
-    const [showFilters, setShowFilters] = useState(false);
+export default function LikeTalent() {
 
+    // FILTER STATES
     const [filters, setFilters] = useState(initialFilters);
 
     const [universityOptions, setUniversityOptions] = useState([]);
@@ -164,44 +144,39 @@ export default function Talent() {
     const [languageOptions, setLanguageOptions] = useState([]);
     const [qualificationOptions, setQualificationOptions] = useState([]);
 
-    // TALENTS
-    const [talents, setTalents] = useState([]);
+    const [showFilters, setShowFilters] = useState(false);
 
+    // TALENT STATES
+    const [talents, setTalents] = useState([]);
     const [favorites, setFavorites] = useState([]);
-    const [shortlisted, setShortlisted] = useState([]);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalTalents, setTotalTalents] = useState(0);
+    const [perPage, setPerPage] = useState(6);
 
     const [isLoading, setIsLoading] = useState(false);
 
-    // RECRUITER POSITIONS
-    const [organizationWithPosition, setOrganizationWithPosition] =
-        useState([]);
-
+    // SHORTLIST STATES
+    const [organizationWithPosition, setOrganizationWithPosition] = useState([]);
     const [modalOrganizations, setModalOrganizations] = useState([]);
 
-    // SHORTLIST MODAL
     const [showShortlistModal, setShowShortlistModal] = useState(false);
-
     const [selectedCandidate, setSelectedCandidate] = useState(null);
-
     const [selectedPositionId, setSelectedPositionId] = useState("");
+
+    const [shortlisted, setShortlisted] = useState([]);
 
     const [isLoadingPositions, setIsLoadingPositions] = useState(false);
     const [isSavingShortlist, setIsSavingShortlist] = useState(false);
 
     const [shortlistError, setShortlistError] = useState("");
 
-    // CONFIRM ALERT
+    // ALERT STATES
     const [showConfirmAlert, setShowConfirmAlert] = useState(false);
-
     const [confirmAction, setConfirmAction] = useState(null);
 
-    // SUCCESS ALERT
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
-
     const [successMessage, setSuccessMessage] = useState("");
 
     // ==========================================
@@ -238,35 +213,19 @@ export default function Talent() {
                     : [];
 
             setUniversityOptions(
-                getOptionList(
-                    organizations,
-                    "id",
-                    "company_name"
-                )
+                getOptionList(organizations, "id", "company_name")
             );
 
             setLanguageOptions(
-                getOptionList(
-                    languages,
-                    "id",
-                    "language_name"
-                )
+                getOptionList(languages, "id", "language_name")
             );
 
             setSkillOptions(
-                getOptionList(
-                    skills,
-                    "id",
-                    "skill_name"
-                )
+                getOptionList(skills, "id", "skill_name")
             );
 
             setQualificationOptions(
-                getOptionList(
-                    qualifications,
-                    "id",
-                    "name"
-                )
+                getOptionList(qualifications, "id", "name")
             );
 
         } catch (error) {
@@ -275,13 +234,10 @@ export default function Talent() {
     };
 
     // ==========================================
-    // LOAD TALENTS
+    // LOAD LIKED TALENTS
     // ==========================================
 
-    const loadTalents = async (
-        page = 1,
-        selectedFilters = filters
-    ) => {
+    const loadTalents = async (page = 1, selectedFilters = filters) => {
         setIsLoading(true);
 
         try {
@@ -305,7 +261,7 @@ export default function Talent() {
                 ),
 
                 page,
-                return_liked: false,
+                return_liked: true,
             };
 
             const response = await api.get(API.talents, {
@@ -313,21 +269,26 @@ export default function Talent() {
             });
 
             const result = getResponseData(response);
-
             const records = getArrayData(result);
 
-            setTalents(
-                records.map(normalizeTalent)
+            const normalizedTalents = records.map(normalizeTalent);
+
+            setTalents(normalizedTalents);
+
+            setFavorites(
+                normalizedTalents.map((talent) => talent.id)
             );
 
             setCurrentPage(result.current_page ?? page);
             setTotalPages(result.last_page ?? 1);
             setTotalTalents(result.total ?? records.length);
+            setPerPage(result.per_page ?? 6);
 
         } catch (error) {
-            console.error("Failed to load talents:", error);
+            console.error("Failed to load liked talents:", error);
 
             setTalents([]);
+            setFavorites([]);
             setTotalTalents(0);
             setTotalPages(1);
 
@@ -337,7 +298,7 @@ export default function Talent() {
     };
 
     // ==========================================
-    // LOAD RECRUITER PROFILE AND POSITIONS
+    // LOAD RECRUITER POSITIONS
     // ==========================================
 
     const loadRecruiterPositions = async () => {
@@ -380,10 +341,7 @@ export default function Talent() {
                     };
 
                 } catch (error) {
-                    console.error(
-                        "Failed to load positions:",
-                        error
-                    );
+                    console.error("Failed to load positions:", error);
 
                     return {
                         org,
@@ -404,14 +362,10 @@ export default function Talent() {
 
     useEffect(() => {
         loadFilterOptions();
-
         loadTalents(1, initialFilters);
 
         loadRecruiterPositions().catch((error) => {
-            console.error(
-                "Failed to load recruiter positions:",
-                error
-            );
+            console.error("Failed to load recruiter positions:", error);
         });
     }, []);
 
@@ -428,26 +382,30 @@ export default function Talent() {
         }));
     };
 
+    // APPLY FILTER
     const handleFilter = () => {
         setCurrentPage(1);
-
         loadTalents(1, filters);
-
         setShowFilters(false);
     };
 
+    // RESET FILTER
     const handleReset = () => {
-        setFilters({ ...initialFilters });
+        const resetFilters = {
+            name: "",
+            university: [],
+            skill: [],
+            language: [],
+            qualifications: [],
+        };
 
+        setFilters(resetFilters);
         setCurrentPage(1);
 
-        loadTalents(1, initialFilters);
+        loadTalents(1, resetFilters);
     };
 
-    // ==========================================
     // PAGINATION
-    // ==========================================
-
     const handlePageChange = (page) => {
         if (page < 1 || page > totalPages) return;
 
@@ -455,7 +413,7 @@ export default function Talent() {
     };
 
     // ==========================================
-    // FAVORITE
+    // UNLIKE TALENT
     // ==========================================
 
     const toggleFavorite = async (id) => {
@@ -464,32 +422,32 @@ export default function Talent() {
 
             formData.append("liked_user_profile_id", id);
 
-            const response = await api.post(
-                API.toggleLike,
-                formData
+            await api.post(API.toggleLike, formData);
+
+            const updatedTalents = talents.filter(
+                (talent) => String(talent.id) !== String(id)
             );
 
-            const message =
-                response.data?.message?.toLowerCase() ?? "";
+            const updatedTotal = Math.max(0, totalTalents - 1);
 
-            setFavorites((prev) => {
-                if (message.includes("unliked")) {
-                    return prev.filter((item) => item !== id);
-                }
+            setTalents(updatedTalents);
 
-                if (message.includes("liked")) {
-                    return prev.includes(id)
-                        ? prev
-                        : [...prev, id];
-                }
+            setFavorites((prev) =>
+                prev.filter((item) => String(item) !== String(id))
+            );
 
-                return prev.includes(id)
-                    ? prev.filter((item) => item !== id)
-                    : [...prev, id];
-            });
+            setTotalTalents(updatedTotal);
+
+            if (updatedTalents.length === 0 && currentPage > 1) {
+                loadTalents(currentPage - 1, filters);
+            } else {
+                setTotalPages(
+                    Math.max(1, Math.ceil(updatedTotal / perPage))
+                );
+            }
 
         } catch (error) {
-            console.error("Failed to toggle favorite:", error);
+            console.error("Failed to unlike talent:", error);
         }
     };
 
@@ -539,47 +497,35 @@ export default function Talent() {
                         };
                     }
 
-                    try {
-                        const response = await api.get(
-                            API.shortlistedPositions(
-                                candidateId,
-                                organizationId
+                    const response = await api.get(
+                        API.shortlistedPositions(
+                            candidateId,
+                            organizationId
+                        )
+                    );
+
+                    const ids = getArrayData(
+                        getResponseData(response)
+                    );
+
+                    return {
+                        ...data,
+
+                        shortlistedPositionIds: ids.map((item) =>
+                            Number(
+                                typeof item === "object"
+                                    ? item.id ?? item.position_id
+                                    : item
                             )
-                        );
-
-                        const shortlistedIds = getArrayData(
-                            getResponseData(response)
-                        );
-
-                        return {
-                            ...data,
-
-                            shortlistedPositionIds: shortlistedIds.map(
-                                (item) => {
-                                    return Number(
-                                        typeof item === "object"
-                                            ? item.id ?? item.position_id
-                                            : item
-                                    );
-                                }
-                            ),
-                        };
-
-                    } catch (error) {
-                        console.error(
-                            "Failed to load shortlisted positions:",
-                            error
-                        );
-
-                        throw error;
-                    }
+                        ),
+                    };
                 })
             );
 
             setModalOrganizations(results);
 
         } catch (error) {
-            console.error("Shortlist modal error:", error);
+            console.error("Failed to load shortlist positions:", error);
 
             setShortlistError(
                 error.response?.data?.message ??
@@ -592,7 +538,7 @@ export default function Talent() {
     };
 
     // ==========================================
-    // OPEN CONFIRM ALERT
+    // REQUEST SAVE SHORTLIST
     // ==========================================
 
     const handleRequestSaveShortlist = () => {
@@ -625,13 +571,7 @@ export default function Talent() {
             selectedCandidate?.user_profile_id ??
             selectedCandidate?.id;
 
-        if (!candidateId) {
-            setShowConfirmAlert(false);
-            setShortlistError("Candidate not found.");
-            return;
-        }
-
-        if (!selectedPositionId) {
+        if (!candidateId || !selectedPositionId) {
             setShowConfirmAlert(false);
             setShortlistError("Please select a position.");
             return;
@@ -648,14 +588,12 @@ export default function Talent() {
                 }
             );
 
-            // UPDATE SHORTLISTED STATE
             setShortlisted((prev) =>
                 prev.includes(candidateId)
                     ? prev
                     : [...prev, candidateId]
             );
 
-            // CLOSE CONFIRM AND SHORTLIST MODAL
             setShowConfirmAlert(false);
             setShowShortlistModal(false);
 
@@ -663,7 +601,6 @@ export default function Talent() {
             setSelectedPositionId("");
             setModalOrganizations([]);
 
-            // SHOW SUCCESS ALERT
             setSuccessMessage(
                 response.data?.message ??
                 "User profile shortlisted successfully."
@@ -694,7 +631,6 @@ export default function Talent() {
         if (isSavingShortlist) return;
 
         setShowShortlistModal(false);
-
         setSelectedCandidate(null);
         setSelectedPositionId("");
         setModalOrganizations([]);
@@ -716,21 +652,14 @@ export default function Talent() {
         filters,
         setFilters,
         handleChange,
-
         universityOptions,
         skillOptions,
         languageOptions,
         qualificationOptions,
-
         handleReset,
         handleFilter,
-
         setCurrentPage,
     };
-
-    // ==========================================
-    // RENDER
-    // ==========================================
 
     return (
         <section className="min-h-screen">
@@ -739,7 +668,7 @@ export default function Talent() {
             <div className="flex items-center justify-between mb-6">
 
                 <h1 className="text-3xl font-bold text-[#101B2D] mt-2">
-                    Find Talents
+                    Liked Talents
                 </h1>
 
                 <button
@@ -766,13 +695,13 @@ export default function Talent() {
 
                 </aside>
 
-                {/* TALENT PROFILES */}
+                {/* LIKED TALENTS */}
                 <main className="min-w-0">
 
                     {isLoading ? (
 
                         <div className="bg-white border-2 border-[#101B2D] p-10 text-center font-bold">
-                            Loading talents...
+                            Loading liked talents...
                         </div>
 
                     ) : (
@@ -797,11 +726,11 @@ export default function Talent() {
                                 <div className="bg-white border-2 border-[#101B2D] p-10 text-center">
 
                                     <h3 className="font-bold text-lg text-gray-700">
-                                        No students found
+                                        No liked students found
                                     </h3>
 
                                     <p className="text-sm text-gray-500 mt-2">
-                                        Try changing your filters.
+                                        Students you like will appear here.
                                     </p>
 
                                     <button
@@ -820,7 +749,7 @@ export default function Talent() {
                                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8">
 
                                     <p className="font-bold text-[#101B2D]">
-                                        Showing {talents.length} of {totalTalents} students
+                                        Showing {talents.length} of {totalTalents} liked students
                                     </p>
 
                                     <div className="flex items-center gap-1">
@@ -873,7 +802,6 @@ export default function Talent() {
                             )}
 
                         </>
-
                     )}
 
                 </main>
@@ -882,7 +810,6 @@ export default function Talent() {
 
             {/* MOBILE FILTER */}
             {showFilters && (
-
                 <div
                     className="fixed inset-0 z-50 bg-black/50 lg:hidden"
                     onClick={() => setShowFilters(false)}
@@ -914,15 +841,10 @@ export default function Talent() {
                     </div>
 
                 </div>
-
             )}
 
-            {/* ================================== */}
             {/* SHORTLIST MODAL */}
-            {/* ================================== */}
-
             {showShortlistModal && (
-
                 <div
                     className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
                     onClick={closeShortlistModal}
@@ -933,7 +855,6 @@ export default function Talent() {
                         onClick={(e) => e.stopPropagation()}
                     >
 
-                        {/* HEADER */}
                         <div className="flex items-center justify-between mb-6">
 
                             <h2 className="text-xl font-extrabold text-[#101B2D]">
@@ -990,24 +911,17 @@ export default function Talent() {
                                 </option>
 
                                 {modalOrganizations.map((data, index) => {
-
                                     const positions = data.position ?? [];
 
-                                    if (positions.length === 0) {
-                                        return null;
-                                    }
+                                    if (!positions.length) return null;
 
                                     return (
                                         <optgroup
-                                            key={
-                                                getOrganizationId(data.org) ??
-                                                index
-                                            }
+                                            key={getOrganizationId(data.org) ?? index}
                                             label={getOrganizationName(data.org)}
                                         >
 
                                             {positions.map((position) => {
-
                                                 const isAdded =
                                                     data.shortlistedPositionIds?.includes(
                                                         Number(position.id)
@@ -1033,27 +947,22 @@ export default function Talent() {
 
                         </div>
 
-                        {/* ERROR */}
                         {shortlistError && (
-
                             <p className="text-sm text-red-600 font-semibold mb-4">
                                 {shortlistError}
                             </p>
-
                         )}
 
                         {!isLoadingPositions &&
                             modalOrganizations.every(
                                 (item) => !item.position?.length
                             ) && (
-
                                 <p className="text-sm text-gray-500 mb-4">
                                     No organization positions found.
                                 </p>
-
                             )}
 
-                        {/* FOOTER */}
+                        {/* MODAL FOOTER */}
                         <div className="flex justify-end gap-3 mt-6">
 
                             <button
@@ -1068,10 +977,7 @@ export default function Talent() {
                             <button
                                 type="button"
                                 onClick={handleRequestSaveShortlist}
-                                disabled={
-                                    isSavingShortlist ||
-                                    isLoadingPositions
-                                }
+                                disabled={isSavingShortlist || isLoadingPositions}
                                 className="px-5 py-2.5 border-2 border-[#101B2D] font-bold bg-[#c5f36a] shadow-[2px_2px_0px_#000] disabled:opacity-50"
                             >
                                 Save
@@ -1082,13 +988,9 @@ export default function Talent() {
                     </div>
 
                 </div>
-
             )}
 
-            {/* ================================== */}
             {/* CONFIRM ALERT */}
-            {/* ================================== */}
-
             <ConfirmAlertModal
                 isOpen={showConfirmAlert}
                 action={confirmAction}
@@ -1097,10 +999,7 @@ export default function Talent() {
                 onCancel={closeConfirmAlert}
             />
 
-            {/* ================================== */}
             {/* SUCCESS ALERT */}
-            {/* ================================== */}
-
             <SuccessAlertModal
                 isOpen={showSuccessAlert}
                 message={successMessage}
