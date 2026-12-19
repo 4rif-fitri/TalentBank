@@ -6,8 +6,11 @@ import SkillsTab from "@/components/Tabs/SkillsTab/Index.jsx";
 import MainTab from "@/components/Tabs/MainProfile/Index.jsx";
 import ResultTab from "@/components/Tabs/Result/Index.jsx";
 import TabNavigation from "@/components/molecules/TabNavigation/Index.jsx";
+import {useStudent} from "@/pages/student/context/StudentContext.jsx";
 
-const ProfileTabs = ({tabs ,activeTab ,setActiveTab, profile }) => {
+const ProfileTabs = ({tabs ,activeTab ,setActiveTab }) => {
+    const { profile, setProfile } = useStudent();
+
     return (
         <section className="border border-black bg-white brutal-shadow">
 
@@ -20,9 +23,7 @@ const ProfileTabs = ({tabs ,activeTab ,setActiveTab, profile }) => {
             <div className="p-5 md:p-7 min-h-[350px]">
 
                 {activeTab === "main" && (
-                    <MainTab
-                        profile={profile}
-                    />
+                    <MainTab />
                 )}
 
                 {activeTab === "resume" && (

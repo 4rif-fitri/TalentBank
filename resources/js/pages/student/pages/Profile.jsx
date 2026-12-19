@@ -202,7 +202,6 @@ export default function Profile() {
                 tabs={tabs}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
-                profile={profile}
             />
 
         </div>

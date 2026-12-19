@@ -1,36 +1,46 @@
-
 import { useState } from "react";
 
 import Info from "@/components/atoms/Info/Index.jsx";
 import StatCard from "@/components/atoms/StatCard/Index.jsx";
 import { formatDate } from "@/components/utils/DateFormat.js";
 import StudentUpdateDetailModal from "@/components/modals/Profile/StudentUpdateDetailModal.jsx";
+import ProfileSocialMedia from "@/components/Tabs/MainProfile/ProfileSocialMedia.jsx";
+import ProfileLanguage from "@/components/Tabs/MainProfile/ProfileLanguage.jsx";
+import ProfileSkill from "@/components/Tabs/MainProfile/ProfileSkill.jsx";
 
-const MainTab = ({ profile }) => {
+import { useStudent } from "@/pages/student/context/StudentContext.jsx";
+
+const MainTab = () => {
+    const { profile, fetchProfile } = useStudent();
+
     const [showUpdateDetail, setShowUpdateDetail] = useState(false);
+
+    if (!profile) return null;
 
     return (
         <div className="space-y-6">
 
+            {/* Personal Information */}
             <div>
                 <h3 className="text-xl font-black">
                     Personal Information
                 </h3>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
-                <div className="lg:col-span-2 border border-black p-5">
+                {/* Details */}
+                <div className="border border-black p-5">
 
-                    <div className="flex justify-between items-center">
-                        <h4 className="font-black text-lg mb-4">
+                    <div className="flex items-center justify-between">
+                        <h4 className="mb-4 text-lg font-black">
                             Details
                         </h4>
 
                         <button
                             type="button"
                             onClick={() => setShowUpdateDetail(true)}
-                            className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]"
+                            className="brutal-button bg-[#c5f36a] px-5 py-1 text-sm font-bold"
                         >
                             Edit
                         </button>
@@ -46,60 +56,26 @@ const MainTab = ({ profile }) => {
                     </div>
                 </div>
 
-                <div className="lg:col-span-1 border border-black p-5">
+                {/* Social Media & Languages */}
+                <div className="border border-black p-5">
 
-                    <div>
-                        <div className="flex justify-between items-center mb-5">
-                            <h4 className="font-black text-lg">
-                                Social Media
-                            </h4>
+                    <ProfileSocialMedia profile={profile} />
 
-                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
-                                Edit
-                            </button>
-                        </div>
-
-                        <div className="gap-6">
-                            <Info label="Full Name" value={profile.email} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <div className="flex justify-between items-center my-5">
-                            <h4 className="font-black text-lg">
-                                Languages
-                            </h4>
-
-                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
-                                Edit
-                            </button>
-                        </div>
-
-                        <div className="gap-6">
-                            <Info label="Full Name" value={profile.email} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <div className="flex justify-between items-center my-5">
-                            <h4 className="font-black text-lg">
-                                Skills
-                            </h4>
-
-                            <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
-                                Edit
-                            </button>
-                        </div>
-
-                        <div className="gap-6">
-                            <Info label="Full Name" value={profile.email} />
-                        </div>
-                    </div>
+                    <ProfileLanguage profile={profile} />
 
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            {/* Skills */}
+            <div className="bg-[#c5f36a] border border-3 border-black p-5">
+                <ProfileSkill
+                    profile={profile}
+                    onUpdated={fetchProfile}
+                />
+            </div>
+
+            {/* Statistics */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
 
                 <StatCard
                     title="Employment Status"
@@ -121,6 +97,7 @@ const MainTab = ({ profile }) => {
 
             </div>
 
+            {/* Update Detail Modal */}
             <StudentUpdateDetailModal
                 isOpen={showUpdateDetail}
                 onClose={() => setShowUpdateDetail(false)}
