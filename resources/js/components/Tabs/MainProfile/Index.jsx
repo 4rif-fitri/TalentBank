@@ -1,8 +1,13 @@
+
+import { useState } from "react";
+
 import Info from "@/components/atoms/Info/Index.jsx";
 import StatCard from "@/components/atoms/StatCard/Index.jsx";
 import { formatDate } from "@/components/utils/DateFormat.js";
+import StudentUpdateDetailModal from "@/components/modals/Profile/StudentUpdateDetailModal.jsx";
 
 const MainTab = ({ profile }) => {
+    const [showUpdateDetail, setShowUpdateDetail] = useState(false);
 
     return (
         <div className="space-y-6">
@@ -22,24 +27,22 @@ const MainTab = ({ profile }) => {
                             Details
                         </h4>
 
-                        <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
+                        <button
+                            type="button"
+                            onClick={() => setShowUpdateDetail(true)}
+                            className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]"
+                        >
                             Edit
                         </button>
                     </div>
 
                     <div className="space-y-4 text-sm">
-                        <Info label={"Name"} value={profile.name} />
-
-                        <Info label={"Location"} value={profile.location} />
-
-                        <Info label={"Headline"} value={profile.headline} />
-
-                        <Info label={"About"} value={profile.about} />
-
-                        <Info label={"Email"} value={profile.email} />
-
-                        <Info label={"Phone No"} value={profile.phone_no} />
-
+                        <Info label="Name" value={profile.name} />
+                        <Info label="Location" value={profile.location} />
+                        <Info label="Headline" value={profile.headline} />
+                        <Info label="About" value={profile.about} />
+                        <Info label="Email" value={profile.email} />
+                        <Info label="Phone No" value={profile.phone_no} />
                     </div>
                 </div>
 
@@ -57,12 +60,7 @@ const MainTab = ({ profile }) => {
                         </div>
 
                         <div className="gap-6">
-
-                            <Info
-                                label="Full Name"
-                                value={profile.email}
-                            />
-
+                            <Info label="Full Name" value={profile.email} />
                         </div>
                     </div>
 
@@ -71,24 +69,19 @@ const MainTab = ({ profile }) => {
                             <h4 className="font-black text-lg">
                                 Languages
                             </h4>
+
                             <button className="brutal-button px-5 py-1 text-sm font-bold bg-[#c5f36a]">
                                 Edit
                             </button>
                         </div>
 
                         <div className="gap-6">
-
-                            <Info
-                                label="Full Name"
-                                value={profile.email}
-                            />
-
+                            <Info label="Full Name" value={profile.email} />
                         </div>
                     </div>
 
                     <div>
                         <div className="flex justify-between items-center my-5">
-
                             <h4 className="font-black text-lg">
                                 Skills
                             </h4>
@@ -99,14 +92,11 @@ const MainTab = ({ profile }) => {
                         </div>
 
                         <div className="gap-6">
-
                             <Info label="Full Name" value={profile.email} />
-
                         </div>
                     </div>
 
                 </div>
-
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -125,13 +115,19 @@ const MainTab = ({ profile }) => {
 
                 <StatCard
                     title="Join at"
-                    value={ formatDate(profile.created_at)}
+                    value={formatDate(profile.created_at)}
                     description=""
                 />
 
             </div>
 
+            <StudentUpdateDetailModal
+                isOpen={showUpdateDetail}
+                onClose={() => setShowUpdateDetail(false)}
+            />
+
         </div>
     );
-}
-export default MainTab
+};
+
+export default MainTab;
