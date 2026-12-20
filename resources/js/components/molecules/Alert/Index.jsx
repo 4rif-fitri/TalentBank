@@ -24,14 +24,7 @@ const AlertWrapper = ({ children, onClose }) => (
     </div>
 );
 
-const AlertContent = ({
-                          Icon,
-                          color,
-                          title,
-                          message,
-                          onClose,
-                          children,
-                      }) => (
+const AlertContent = ({Icon, color, title, message, onClose, children }) => (
     <div className="flex flex-col items-center text-center">
         <div className={`mb-4 flex h-16 w-16 items-center justify-center border-2 border-black ${color}`}>
             <Icon size={34} strokeWidth={2.5} />
@@ -56,12 +49,7 @@ const AlertContent = ({
 );
 
 // SUCCESS ALERT
-export const AlertSuccess = ({
-                                 isOpen,
-                                 title = "Success!",
-                                 message,
-                                 onClose,
-                             }) => {
+export const AlertSuccess = ({isOpen, title = "Success!", message, onClose,}) => {
     if (!isOpen) return null;
 
     return (
@@ -78,12 +66,8 @@ export const AlertSuccess = ({
 };
 
 // DANGER ALERT
-export const AlertDanger = ({
-                                isOpen,
-                                title = "Error!",
-                                message,
-                                onClose,
-                            }) => {
+export const AlertDanger = ({isOpen, title = "Error!", message, onClose,}) => {
+
     if (!isOpen) return null;
 
     return (
@@ -100,12 +84,7 @@ export const AlertDanger = ({
 };
 
 // WARNING ALERT
-export const AlertWarning = ({
-                                 isOpen,
-                                 title = "Warning!",
-                                 message,
-                                 onClose,
-                             }) => {
+export const AlertWarning = ({isOpen, title = "Warning!", message, onClose,}) => {
     if (!isOpen) return null;
 
     return (
@@ -122,15 +101,7 @@ export const AlertWarning = ({
 };
 
 // CONFIRM ALERT
-export const AlertConfirm = ({
-                                 isOpen,
-                                 title = "Are you sure?",
-                                 message,
-                                 confirmText = "Confirm",
-                                 cancelText = "Cancel",
-                                 onConfirm,
-                                 onClose,
-                             }) => {
+export const AlertConfirm = ({isOpen, title = "Are you sure?", message, confirmText = "Confirm", cancelText = "Cancel", onConfirm, onClose, }) => {
     if (!isOpen) return null;
 
     return (
